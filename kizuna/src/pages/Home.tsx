@@ -1,10 +1,10 @@
+import { Link } from "react-router-dom";
 
 function Home() {
   return (
     <main>
       {/* Hero Section */}
       <section className="flex min-h-[85vh] flex-col items-center justify-center px-6 text-center">
-
         <span className="mb-6 rounded-full border border-violet-500/30 bg-violet-500/10 px-5 py-2 text-sm text-violet-300">
           Different people. Shared moments.
         </span>
@@ -21,18 +21,22 @@ function Home() {
           and build meaningful connections on Kizuna.
         </p>
 
+        {/* Hero Buttons */}
         <div className="mt-10 flex flex-wrap justify-center gap-6">
-
-          <button className="rounded-xl bg-violet-600 px-10 py-4 font-semibold transition hover:bg-violet-500">
+          <Link
+            to="/watch"
+            className="rounded-xl bg-violet-600 px-10 py-4 font-semibold transition hover:bg-violet-500"
+          >
             Explore Watch Parties
-          </button>
+          </Link>
 
-          <button className="rounded-xl border border-slate-700 px-10 py-4 font-semibold transition hover:bg-slate-800">
+          <Link
+            to="/discover"
+            className="rounded-xl border border-slate-700 px-10 py-4 font-semibold transition hover:bg-slate-800"
+          >
             Discover Kizuna
-          </button>
-
+          </Link>
         </div>
-
       </section>
     </main>
   );
