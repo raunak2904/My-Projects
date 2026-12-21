@@ -180,75 +180,105 @@ function EditProfile() {
 
           <form onSubmit={handleSubmit}>
 
-            {/* Profile Picture */}
-            <div>
-              <label className="mb-3 block text-sm font-medium text-gray-300">
-                Profile Picture
-              </label>
+            
+{/* Profile Picture */}
+<div>
+  <label className="mb-3 block text-sm font-medium text-gray-300">
+    Profile Picture
+  </label>
 
-              <div className="flex items-center gap-5">
-                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-violet-500 bg-violet-600 text-3xl font-bold text-white">
-                  {profileImage ? (
-                    <img
-                      src={profileImage}
-                      alt="Profile preview"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    user.fullName.charAt(0).toUpperCase()
-                  )}
-                </div>
+  <div className="flex flex-wrap items-center gap-5">
+    <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-violet-500 bg-violet-600 text-3xl font-bold text-white">
+      {profileImage ? (
+        <img
+          src={profileImage}
+          alt="Profile preview"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        user.fullName.charAt(0).toUpperCase()
+      )}
+    </div>
 
-                <label className="cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
-                  Upload Picture
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) =>
-                      handleImageChange(event, "profile")
-                    }
-                  />
-                </label>
-              </div>
+    <div className="flex flex-wrap gap-3">
+      <label className="cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
+        Upload Picture
 
-              <p className="mt-2 text-xs text-gray-500">
-                Maximum image size: 2 MB.
-              </p>
-            </div>
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) =>
+            handleImageChange(event, "profile")
+          }
+        />
+      </label>
 
-            {/* Cover Photo */}
-            <div className="mt-8">
-              <label className="mb-3 block text-sm font-medium text-gray-300">
-                Cover Photo
-              </label>
+      {profileImage && (
+        <button
+          type="button"
+          onClick={() => setProfileImage("")}
+          className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
+        >
+          Remove Picture
+        </button>
+      )}
+    </div>
+  </div>
 
-              <div className="relative h-40 overflow-hidden rounded-xl border border-slate-700 bg-linear-to-r from-violet-950 via-purple-900 to-slate-900">
-                {coverImage && (
-                  <img
-                    src={coverImage}
-                    alt="Cover preview"
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
+  <p className="mt-2 text-xs text-gray-500">
+    Maximum image size: 2 MB.
+  </p>
+</div>
 
-              <label className="mt-3 inline-block cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
-                Upload Cover Photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) =>
-                    handleImageChange(event, "cover")
-                  }
-                />
-              </label>
 
-              <p className="mt-2 text-xs text-gray-500">
-                Maximum image size: 2 MB.
-              </p>
-            </div>
+            
+{/* Cover Photo */}
+<div className="mt-8">
+  <label className="mb-3 block text-sm font-medium text-gray-300">
+    Cover Photo
+  </label>
+
+  <div className="relative h-40 overflow-hidden rounded-xl border border-slate-700 bg-linear-to-r from-violet-950 via-purple-900 to-slate-900">
+    {coverImage && (
+      <img
+        src={coverImage}
+        alt="Cover preview"
+        className="h-full w-full object-cover"
+      />
+    )}
+  </div>
+
+  <div className="mt-3 flex flex-wrap gap-3">
+    <label className="cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
+      Upload Cover Photo
+
+      <input
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) =>
+          handleImageChange(event, "cover")
+        }
+      />
+    </label>
+
+    {coverImage && (
+      <button
+        type="button"
+        onClick={() => setCoverImage("")}
+        className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
+      >
+        Remove Cover Photo
+      </button>
+    )}
+  </div>
+
+  <p className="mt-2 text-xs text-gray-500">
+    Maximum image size: 2 MB.
+  </p>
+</div>
+
 
             {/* Full Name */}
             <div className="mt-8">

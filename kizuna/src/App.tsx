@@ -13,6 +13,7 @@ import Signup from "./pages/auth/Signup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import EditProfile from "./pages/EditProfile";
 
+
 function App() {
   return (
     <>
