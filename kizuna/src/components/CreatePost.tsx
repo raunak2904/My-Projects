@@ -15,6 +15,21 @@ type LoggedInUser = {
   profileImage?: string;
 };
 
+// Get logged-in user from either storage
+function getLoggedInUser(): LoggedInUser | null {
+  try {
+    const savedUser =
+      localStorage.getItem("kizunaUser") ||
+      sessionStorage.getItem("kizunaUser");
+
+    if (!savedUser) return null;
+
+    return JSON.parse(savedUser) as LoggedInUser;
+  } catch {
+    return null;
+  }
+}
+
 function CreatePost() {
   const [postText, setPostText] = useState("");
   const [hashtags, setHashtags] = useState<string[]>([]);
@@ -50,14 +65,12 @@ function CreatePost() {
     const savedMediaIds: string[] = [];
 
     try {
-      const savedUser = localStorage.getItem("kizunaUser");
+      const user = getLoggedInUser();
 
-      if (!savedUser) {
+      if (!user) {
         setError("Please log in to create a post.");
         return;
       }
-
-      const user = JSON.parse(savedUser) as LoggedInUser;
 
       if (!user.fullName || !user.username) {
         setError("Your account information is incomplete.");

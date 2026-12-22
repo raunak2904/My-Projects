@@ -171,7 +171,9 @@ function MediaCarousel({
 function Profile() {
   const [user] = useState<UserProfile | null>(() => {
     try {
-      const savedUser = localStorage.getItem("kizunaUser");
+      const savedUser =
+        localStorage.getItem("kizunaUser") ||
+        sessionStorage.getItem("kizunaUser");
 
       return savedUser
         ? (JSON.parse(savedUser) as UserProfile)

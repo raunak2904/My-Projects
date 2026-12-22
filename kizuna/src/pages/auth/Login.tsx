@@ -1,12 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-type UserProfile = {
-  fullName: string;
-  username: string;
-  email: string;
-};
+import { authenticateAccount } from "../../services/authService";
 
 function Login() {
   const navigate = useNavigate();
@@ -17,45 +12,45 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
     setError("");
 
+    if (isSubmitting) return;
+
     try {
-      const savedAccount = localStorage.getItem("kizunaAccount");
+      setIsSubmitting(true);
 
-      if (!savedAccount) {
-        setError("No account found. Please sign up first.");
+      const account = await authenticateAccount(email, password);
+
+      if (!account) {
+        setError("Invalid email or password.");
         return;
       }
 
-      const account = JSON.parse(savedAccount) as UserProfile;
+      const storage = rememberMe ? localStorage : sessionStorage;
 
-      if (email.trim().toLowerCase() !== account.email.toLowerCase()) {
-        setError("No account found with this email address.");
-        return;
-      }
+      storage.setItem("kizunaUser", JSON.stringify(account));
 
-      if (!password.trim()) {
-        setError("Please enter your password.");
-        return;
-      }
-
-      // Frontend demo only: real password verification
-      // will be implemented with backend authentication.
-      localStorage.setItem("kizunaUser", JSON.stringify(account));
+      // Remove any previous session from the other storage type.
+      const otherStorage = rememberMe ? sessionStorage : localStorage;
+      otherStorage.removeItem("kizunaUser");
 
       navigate("/profile");
     } catch {
       setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <div className="w-full max-w-md">
-
         {/* Branding */}
         <div className="mb-10 text-center">
           <Link to="/" className="text-4xl font-bold text-violet-400">
@@ -73,9 +68,7 @@ function Login() {
 
         {/* Login Card */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl md:p-9">
-
           <form onSubmit={handleLogin}>
-
             {/* Email */}
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-300">
@@ -152,11 +145,11 @@ function Login() {
             {/* Login Button */}
             <button
               type="submit"
-              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500"
+              disabled={isSubmitting}
+              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Log in
+              {isSubmitting ? "Logging in..." : "Log in"}
             </button>
-
           </form>
 
           {/* Divider */}
@@ -192,7 +185,6 @@ function Login() {
           By continuing, you agree to Kizuna's Terms of Service
           and Privacy Policy.
         </p>
-
       </div>
     </main>
   );

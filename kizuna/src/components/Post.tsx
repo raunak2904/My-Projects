@@ -20,6 +20,25 @@ type PostProps = {
   post: PostType;
 };
 
+// Get logged-in user from either storage
+function getLoggedInUsername(): string | null {
+  try {
+    const savedUser =
+      localStorage.getItem("kizunaUser") ||
+      sessionStorage.getItem("kizunaUser");
+
+    if (!savedUser) return null;
+
+    const user = JSON.parse(savedUser) as {
+      username: string;
+    };
+
+    return user.username || null;
+  } catch {
+    return null;
+  }
+}
+
 // Convert post date into a relative timestamp
 function getRelativeTime(date: string): string {
   const now = new Date();
@@ -117,21 +136,7 @@ function Post({ post }: PostProps) {
   }, []);
 
   // Get the currently logged-in user's username
-  const [currentUsername] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem("kizunaUser");
-
-      if (!savedUser) return null;
-
-      const user = JSON.parse(savedUser) as {
-        username: string;
-      };
-
-      return user.username;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUsername] = useState(getLoggedInUsername);
 
   // Check post ownership
   const isAuthor = currentUsername === post.author.username;

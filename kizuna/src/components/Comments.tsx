@@ -23,26 +23,29 @@ type LoggedInUser = {
   profileImage?: string;
 };
 
+// Read the user from either storage type
+function getLoggedInUser(): LoggedInUser | null {
+  try {
+    const savedUser =
+      localStorage.getItem("kizunaUser") ||
+      sessionStorage.getItem("kizunaUser");
+
+    if (!savedUser) return null;
+
+    return JSON.parse(savedUser) as LoggedInUser;
+  } catch {
+    return null;
+  }
+}
+
 function Comments({ postId, comments }: CommentsProps) {
   const [newComment, setNewComment] = useState("");
   const [error, setError] = useState("");
 
   // Logged-in user
-  const [currentUsername] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem("kizunaUser");
-
-      if (!savedUser) return null;
-
-      const user = JSON.parse(savedUser) as {
-        username: string;
-      };
-
-      return user.username;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUsername] = useState(
+    () => getLoggedInUser()?.username ?? null
+  );
 
   // Comment states
   const [editingCommentId, setEditingCommentId] =
@@ -62,8 +65,7 @@ function Comments({ postId, comments }: CommentsProps) {
   const [editingReplyId, setEditingReplyId] =
     useState<string | null>(null);
 
-  const [editedReplyContent, setEditedReplyContent] =
-    useState("");
+  const [editedReplyContent, setEditedReplyContent] = useState("");
 
   const [showDeleteReplyConfirmation, setShowDeleteReplyConfirmation] =
     useState<{
@@ -105,14 +107,12 @@ function Comments({ postId, comments }: CommentsProps) {
     if (!newComment.trim()) return;
 
     try {
-      const savedUser = localStorage.getItem("kizunaUser");
+      const user = getLoggedInUser();
 
-      if (!savedUser) {
+      if (!user) {
         setError("Please log in to comment.");
         return;
       }
-
-      const user = JSON.parse(savedUser) as LoggedInUser;
 
       const comment: CommentType = {
         id: crypto.randomUUID(),
@@ -189,14 +189,12 @@ function Comments({ postId, comments }: CommentsProps) {
     if (!replyContent.trim()) return;
 
     try {
-      const savedUser = localStorage.getItem("kizunaUser");
+      const user = getLoggedInUser();
 
-      if (!savedUser) {
+      if (!user) {
         setError("Please log in to reply.");
         return;
       }
-
-      const user = JSON.parse(savedUser) as LoggedInUser;
 
       const reply: CommentType = {
         id: crypto.randomUUID(),
@@ -327,7 +325,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
   return (
     <section className="mt-4">
-
       {/* Comments Heading */}
       <h3 className="mb-3 font-semibold text-white">
         Comments ({comments.length})
@@ -335,7 +332,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
       {/* Add Comment */}
       <div className="flex gap-3">
-
         <input
           type="text"
           value={newComment}
@@ -354,7 +350,6 @@ function Comments({ postId, comments }: CommentsProps) {
         >
           Comment
         </button>
-
       </div>
 
       {/* Error Message */}
@@ -366,21 +361,15 @@ function Comments({ postId, comments }: CommentsProps) {
 
       {/* Display Comments */}
       <div className="mt-4 space-y-4">
-
         {comments.map((comment) => (
-
           <div key={comment.id}>
-
             {/* Main Comment */}
             <div className="flex items-start gap-3">
-
               <ProfileImage author={comment.author} />
 
               <div className="min-w-0 flex-1 rounded-xl bg-slate-950 p-3">
-
                 {/* Author */}
                 <div className="flex flex-wrap items-center gap-2">
-
                   <span className="text-sm font-semibold text-white">
                     {comment.author.fullName}
                   </span>
@@ -388,14 +377,11 @@ function Comments({ postId, comments }: CommentsProps) {
                   <span className="text-xs text-gray-500">
                     @{comment.author.username}
                   </span>
-
                 </div>
 
                 {/* Comment Editing */}
                 {editingCommentId === comment.id ? (
-
                   <div className="mt-3">
-
                     <textarea
                       value={editedContent}
                       onChange={(e) => setEditedContent(e.target.value)}
@@ -404,7 +390,6 @@ function Comments({ postId, comments }: CommentsProps) {
                     />
 
                     <div className="mt-2 flex justify-end gap-2">
-
                       <button
                         onClick={() => {
                           setEditingCommentId(null);
@@ -421,13 +406,9 @@ function Comments({ postId, comments }: CommentsProps) {
                       >
                         Save
                       </button>
-
                     </div>
-
                   </div>
-
                 ) : (
-
                   <>
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-300">
                       {comment.content}
@@ -435,7 +416,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
                     {/* Comment Actions */}
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-
                       <span className="text-xs text-gray-500">
                         {new Date(comment.createdAt).toLocaleString("en-IN")}
                         {comment.editedAt && " · Edited"}
@@ -484,19 +464,15 @@ function Comments({ postId, comments }: CommentsProps) {
                           Delete
                         </button>
                       )}
-
                     </div>
                   </>
                 )}
-
               </div>
-
             </div>
 
             {/* Reply Input */}
             {replyingTo === comment.id && (
               <div className="ml-12 mt-3 flex gap-2">
-
                 <input
                   type="text"
                   value={replyContent}
@@ -517,26 +493,19 @@ function Comments({ postId, comments }: CommentsProps) {
                 >
                   Send
                 </button>
-
               </div>
             )}
 
             {/* Display Replies */}
             {(comment.replies ?? []).length > 0 && (
-
               <div className="ml-10 mt-3 space-y-3 border-l border-slate-800 pl-4">
-
                 {(comment.replies ?? []).map((reply) => (
-
                   <div key={reply.id} className="flex items-start gap-3">
-
                     <ProfileImage author={reply.author} />
 
                     <div className="min-w-0 flex-1 rounded-xl bg-slate-900 p-3">
-
                       {/* Reply Author */}
                       <div className="flex flex-wrap items-center gap-2">
-
                         <span className="text-sm font-semibold text-white">
                           {reply.author.fullName}
                         </span>
@@ -544,14 +513,11 @@ function Comments({ postId, comments }: CommentsProps) {
                         <span className="text-xs text-gray-500">
                           @{reply.author.username}
                         </span>
-
                       </div>
 
                       {/* Reply Editing */}
                       {editingReplyId === reply.id ? (
-
                         <div className="mt-3">
-
                           <textarea
                             value={editedReplyContent}
                             onChange={(e) =>
@@ -562,7 +528,6 @@ function Comments({ postId, comments }: CommentsProps) {
                           />
 
                           <div className="mt-2 flex justify-end gap-2">
-
                             <button
                               onClick={() => {
                                 setEditingReplyId(null);
@@ -581,13 +546,9 @@ function Comments({ postId, comments }: CommentsProps) {
                             >
                               Save
                             </button>
-
                           </div>
-
                         </div>
-
                       ) : (
-
                         <>
                           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-300">
                             {reply.content}
@@ -595,7 +556,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
                           {/* Reply Actions */}
                           <div className="mt-2 flex flex-wrap items-center gap-3">
-
                             <span className="text-xs text-gray-500">
                               {new Date(reply.createdAt).toLocaleString("en-IN")}
                               {reply.editedAt && " · Edited"}
@@ -637,27 +597,19 @@ function Comments({ postId, comments }: CommentsProps) {
                                 Delete
                               </button>
                             )}
-
                           </div>
                         </>
                       )}
-
                     </div>
-
                   </div>
-
                 ))}
-
               </div>
             )}
 
             {/* Delete Comment Confirmation */}
             {showDeleteConfirmation === comment.id && (
-
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-
                 <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-
                   <h2 className="text-lg font-semibold text-white">
                     Delete this comment?
                   </h2>
@@ -668,7 +620,6 @@ function Comments({ postId, comments }: CommentsProps) {
                   </p>
 
                   <div className="mt-6 flex justify-end gap-3">
-
                     <button
                       onClick={() => setShowDeleteConfirmation(null)}
                       className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-slate-800"
@@ -682,21 +633,15 @@ function Comments({ postId, comments }: CommentsProps) {
                     >
                       Delete
                     </button>
-
                   </div>
-
                 </div>
-
               </div>
             )}
 
             {/* Delete Reply Confirmation */}
             {showDeleteReplyConfirmation?.commentId === comment.id && (
-
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-
                 <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-
                   <h2 className="text-lg font-semibold text-white">
                     Delete this reply?
                   </h2>
@@ -707,7 +652,6 @@ function Comments({ postId, comments }: CommentsProps) {
                   </p>
 
                   <div className="mt-6 flex justify-end gap-3">
-
                     <button
                       onClick={() => setShowDeleteReplyConfirmation(null)}
                       className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-slate-800"
@@ -726,20 +670,13 @@ function Comments({ postId, comments }: CommentsProps) {
                     >
                       Delete
                     </button>
-
                   </div>
-
                 </div>
-
               </div>
             )}
-
           </div>
-
         ))}
-
       </div>
-
     </section>
   );
 }

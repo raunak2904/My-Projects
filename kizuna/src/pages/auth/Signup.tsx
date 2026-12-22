@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { registerAccount } from "../../services/authService";
 
 function Signup() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ function Signup() {
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -26,9 +28,13 @@ function Signup() {
     });
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
     setError("");
+
+    if (isSubmitting) return;
 
     if (formData.password.length < 8) {
       setError("Password must contain at least 8 characters.");
@@ -51,20 +57,33 @@ function Signup() {
       email: formData.email.trim(),
     };
 
-    try {
-  localStorage.setItem("kizunaAccount", JSON.stringify(newUser));
-  localStorage.setItem("kizunaUser", JSON.stringify(newUser));
+    if (!newUser.fullName || !newUser.username || !newUser.email) {
+      setError("Please fill in all required fields.");
+      return;
+    }
 
-  navigate("/profile");
-} catch {
-  setError("Unable to save your account. Please try again.");
-}
+    try {
+      setIsSubmitting(true);
+
+      await registerAccount(newUser, formData.password);
+
+      localStorage.setItem("kizunaUser", JSON.stringify(newUser));
+
+      navigate("/profile");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to create your account. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <div className="w-full max-w-lg">
-
         {/* Branding */}
         <div className="mb-10 text-center">
           <Link to="/" className="text-4xl font-bold text-violet-400">
@@ -82,9 +101,7 @@ function Signup() {
 
         {/* Signup Card */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl md:p-9">
-
           <form onSubmit={handleSubmit}>
-
             {/* Full Name */}
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-300">
@@ -231,11 +248,11 @@ function Signup() {
             {/* Create Account */}
             <button
               type="submit"
-              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500"
+              disabled={isSubmitting}
+              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Create account
+              {isSubmitting ? "Creating account..." : "Create account"}
             </button>
-
           </form>
 
           {/* Login Link */}
@@ -248,7 +265,6 @@ function Signup() {
               Log in
             </Link>
           </p>
-
         </div>
       </div>
     </main>

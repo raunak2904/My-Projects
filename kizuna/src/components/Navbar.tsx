@@ -8,6 +8,18 @@ type UserProfile = {
   email: string;
 };
 
+function getLoggedInUser(): UserProfile | null {
+  try {
+    const savedUser =
+      localStorage.getItem("kizunaUser") ||
+      sessionStorage.getItem("kizunaUser");
+
+    return savedUser ? (JSON.parse(savedUser) as UserProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
 function Navbar() {
   const location = useLocation();
 
@@ -15,26 +27,14 @@ function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    try {
-      const savedUser = localStorage.getItem("kizunaUser");
-      return savedUser ? JSON.parse(savedUser) as UserProfile : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<UserProfile | null>(getLoggedInUser);
 
-  // Update login state when the page changes
+  // Update login state when the page changes.
   useEffect(() => {
-    try {
-      const savedUser = localStorage.getItem("kizunaUser");
-      setUser(savedUser ? JSON.parse(savedUser) as UserProfile : null);
-    } catch {
-      setUser(null);
-    }
+    setUser(getLoggedInUser());
   }, [location.pathname]);
 
-  // Navbar scroll animation
+  // Navbar scroll animation.
   useEffect(() => {
     let lastScrollY = window.scrollY;
 
@@ -59,6 +59,16 @@ function Navbar() {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+
+  // Logout from both storage locations.
+  const handleLogout = () => {
+    localStorage.removeItem("kizunaUser");
+    sessionStorage.removeItem("kizunaUser");
+
+    setUser(null);
+    setIsProfileMenuOpen(false);
+    setIsMenuOpen(false);
+  };
 
   const avatarInitial = user?.fullName?.charAt(0).toUpperCase() || "U";
 
@@ -146,11 +156,7 @@ function Navbar() {
                 <div className="my-2 border-t border-slate-700" />
 
                 <button
-                  onClick={() => {
-                    localStorage.removeItem("kizunaUser");
-                    setUser(null);
-                    setIsProfileMenuOpen(false);
-                  }}
+                  onClick={handleLogout}
                   className="w-full rounded-lg px-4 py-3 text-left text-red-400 transition hover:bg-red-500/10"
                 >
                   Log out
@@ -241,12 +247,7 @@ function Navbar() {
                 </Link>
 
                 <button
-                  onClick={() => {
-                    localStorage.removeItem("kizunaUser");
-                    setUser(null);
-                    setIsMenuOpen(false);
-                    setIsProfileMenuOpen(false);
-                  }}
+                  onClick={handleLogout}
                   className="rounded-lg px-3 py-3 text-left text-red-400 transition hover:bg-red-500/10"
                 >
                   Log out
