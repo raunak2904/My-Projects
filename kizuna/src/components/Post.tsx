@@ -29,6 +29,8 @@ function getRelativeTime(date: string): string {
     (now.getTime() - postDate.getTime()) / 1000
   );
 
+  if (Number.isNaN(seconds)) return "Date unavailable";
+
   if (seconds < 0) return postDate.toLocaleDateString("en-IN");
 
   if (seconds < 60) return "Just now";
@@ -50,6 +52,24 @@ function getRelativeTime(date: string): string {
   });
 }
 
+// Display the exact publication date and time
+function getFormattedDateTime(date: string): string {
+  const postDate = new Date(date);
+
+  if (Number.isNaN(postDate.getTime())) {
+    return "Date unavailable";
+  }
+
+  return postDate.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 function Post({ post }: PostProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -64,7 +84,19 @@ function Post({ post }: PostProps) {
     Record<string, string>
   >({});
 
+  // Current carousel position
+  const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
+
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const media = post.media ?? [];
+  const mediaCount = media.length;
+  const currentMedia = media[currentMediaIndex];
+
+  // Reset carousel when the post or media count changes
+  useEffect(() => {
+    setCurrentMediaIndex(0);
+  }, [post.id, mediaCount]);
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -292,6 +324,7 @@ function Post({ post }: PostProps) {
 
       window.dispatchEvent(new Event("kizunaPostsUpdated"));
 
+      setCurrentMediaIndex(0);
       setIsEditing(false);
       setError("");
     } catch (saveError) {
@@ -329,6 +362,30 @@ function Post({ post }: PostProps) {
       mediaIds.map((id) => deleteMediaFile(id))
     );
   }
+
+  // Navigate to the previous media item without wrapping around
+  function showPreviousMedia() {
+    setCurrentMediaIndex((previousIndex) =>
+      Math.max(0, previousIndex - 1)
+    );
+  }
+
+  // Navigate to the next media item without wrapping around
+  function showNextMedia() {
+    setCurrentMediaIndex((previousIndex) =>
+      Math.min(mediaCount - 1, previousIndex + 1)
+    );
+  }
+
+  // Resolve the current media URL
+  const isIndexedDBMedia =
+    currentMedia?.url.startsWith("indexeddb:") ?? false;
+
+  const currentMediaUrl = currentMedia
+    ? isIndexedDBMedia
+      ? resolvedMediaUrls[currentMedia.id]
+      : currentMedia.url
+    : undefined;
 
   return (
     <article className="relative rounded-2xl border border-slate-800 bg-slate-900 p-5">
@@ -445,55 +502,101 @@ function Post({ post }: PostProps) {
             </div>
           )}
 
-          {/* Post Media */}
-          {(post.media ?? []).length > 0 && (
-            <div className="mt-4 grid grid-cols-1 gap-3">
-              {post.media.map((item) => {
-                const isIndexedDBMedia =
-                  item.url.startsWith("indexeddb:");
+          {/* Post Media Carousel */}
+          {mediaCount > 0 && currentMedia && (
+            <div className="mt-4">
 
-                const mediaUrl = isIndexedDBMedia
-                  ? resolvedMediaUrls[item.id]
-                  : item.url;
+              {/* Current Image or Video */}
+              <div className="relative flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-black">
 
-                if (!mediaUrl) {
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex h-40 items-center justify-center rounded-xl bg-slate-800 text-sm text-gray-400"
-                    >
-                      Loading media...
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={item.id}>
-                    {item.type === "image" ? (
-                      <img
-                        src={mediaUrl}
-                        alt={item.name}
-                        className="max-h-[500px] w-full rounded-xl object-contain"
-                      />
-                    ) : (
-                      <video
-                        src={mediaUrl}
-                        controls
-                        className="max-h-[500px] w-full rounded-xl"
-                      />
-                    )}
+                {currentMediaUrl ? (
+                  currentMedia.type === "image" ? (
+                    <img
+                      src={currentMediaUrl}
+                      alt={currentMedia.name}
+                      className="max-h-[500px] w-full object-contain"
+                    />
+                  ) : (
+                    <video
+                      key={currentMedia.id}
+                      src={currentMediaUrl}
+                      controls
+                      preload="metadata"
+                      className="max-h-[500px] w-full"
+                    />
+                  )
+                ) : (
+                  <div className="flex h-52 w-full items-center justify-center text-sm text-gray-400">
+                    Loading media...
                   </div>
-                );
-              })}
+                )}
+
+                {/* Previous Arrow: Show only after the first media */}
+                {mediaCount > 1 && currentMediaIndex > 0 && (
+                  <button
+                    onClick={showPreviousMedia}
+                    aria-label="Previous media"
+                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85"
+                  >
+                    ‹
+                  </button>
+                )}
+
+                {/* Next Arrow: Hide on the last media */}
+                {mediaCount > 1 &&
+                  currentMediaIndex < mediaCount - 1 && (
+                    <button
+                      onClick={showNextMedia}
+                      aria-label="Next media"
+                      className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85"
+                    >
+                      ›
+                    </button>
+                  )}
+
+                {/* Current Position */}
+                {mediaCount > 1 && (
+                  <div className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
+                    {currentMediaIndex + 1}/{mediaCount}
+                  </div>
+                )}
+              </div>
+
+              {/* Carousel Position Dots */}
+              {mediaCount > 1 && (
+                <div className="mt-3 flex justify-center gap-2">
+                  {media.map((item, index) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setCurrentMediaIndex(index)}
+                      aria-label={`Show media ${index + 1}`}
+                      aria-current={
+                        currentMediaIndex === index ? "true" : undefined
+                      }
+                      className={`h-2 w-2 rounded-full transition-all ${
+                        currentMediaIndex === index
+                          ? "scale-110 bg-white"
+                          : "bg-gray-600 hover:bg-gray-400"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </>
       )}
 
       {/* Post Date and Edited Label */}
-      <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
-        <span>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+        <span title={getFormattedDateTime(post.createdAt)}>
           {getRelativeTime(post.createdAt)}
+        </span>
+
+        <span>·</span>
+
+        <span>
+          {getFormattedDateTime(post.createdAt)}
         </span>
 
         {post.editedAt && (
