@@ -1,9 +1,8 @@
 import { Routes, Route } from "react-router-dom";
-
 import Navbar from "./components/Navbar";
-
 import Home from "./pages/Home";
 import Watch from "./pages/Watch";
+import WatchPartyRoom from "./pages/WatchPartyRoom";
 import Discover from "./pages/Discover";
 import Communities from "./pages/Communities";
 import Footer from "./components/Footer";
@@ -12,7 +11,6 @@ import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import EditProfile from "./pages/EditProfile";
-
 
 function App() {
   return (
@@ -23,6 +21,10 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/watch" element={<Watch />} />
+          <Route
+            path="/watch/party/:partyId"
+            element={<WatchPartyRoom />}
+          />
           <Route path="/discover" element={<Discover />} />
           <Route path="/communities" element={<Communities />} />
           <Route path="/profile" element={<Profile />} />
