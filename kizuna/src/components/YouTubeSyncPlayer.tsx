@@ -31,6 +31,8 @@ declare global {
       seekTo(seconds: number, allowSeekAhead: boolean): void;
       getCurrentTime(): number;
       getPlayerState(): number;
+      mute(): void;
+      unMute(): void;
       destroy(): void;
     }
 
@@ -52,7 +54,6 @@ declare global {
 
 let youtubeApiPromise: Promise<void> | null = null;
 
-// Load the official YouTube IFrame API.
 function loadYouTubeAPI(): Promise<void> {
   if (window.YT?.Player) {
     return Promise.resolve();
@@ -96,12 +97,16 @@ type YouTubeSyncPlayerProps = {
   videoId: string;
   partyId: string;
   username: string;
+  onVideoEnded: () => void;
+  autoPlay?: boolean;
 };
 
 function YouTubeSyncPlayer({
   videoId,
   partyId,
   username,
+  onVideoEnded,
+  autoPlay = false,
 }: YouTubeSyncPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YT.Player | null>(null);
@@ -109,7 +114,9 @@ function YouTubeSyncPlayer({
   const isApplyingRemotePlayback = useRef(false);
   const lastSaveAt = useRef(0);
 
-  // Apply playback state received from another tab.
+  const onVideoEndedRef = useRef(onVideoEnded);
+  onVideoEndedRef.current = onVideoEnded;
+
   function applyPlaybackState(state: WatchPartyPlaybackState) {
     const player = playerRef.current;
 
@@ -144,7 +151,6 @@ function YouTubeSyncPlayer({
     }, 500);
   }
 
-  // Save playback state for this party.
   function updatePlaybackState(isPlaying: boolean) {
     const player = playerRef.current;
 
@@ -177,6 +183,7 @@ function YouTubeSyncPlayer({
           playerVars: {
             enablejsapi: 1,
             playsinline: 1,
+            autoplay: autoPlay ? 1 : 0,
           },
           events: {
             onReady: (event) => {
@@ -186,10 +193,30 @@ function YouTubeSyncPlayer({
 
               playerRef.current = event.target;
 
-              applyPlaybackState(getPlaybackState(partyId));
+              if (autoPlay) {
+                // Browsers are more likely to permit muted autoplay.
+                // Do not restore the previous video's paused state here.
+                event.target.mute();
+                event.target.playVideo();
+              } else {
+                // Restore the saved party playback state only for
+                // normal video loading, not automatic transitions.
+                applyPlaybackState(getPlaybackState(partyId));
+              }
             },
 
             onStateChange: (event) => {
+              if (
+                event.data === window.YT?.PlayerState.ENDED
+              ) {
+                if (!isApplyingRemotePlayback.current) {
+                  updatePlaybackState(false);
+                  onVideoEndedRef.current();
+                }
+
+                return;
+              }
+
               if (isApplyingRemotePlayback.current) {
                 return;
               }
@@ -201,8 +228,7 @@ function YouTubeSyncPlayer({
               }
 
               if (
-                event.data === window.YT?.PlayerState.PAUSED ||
-                event.data === window.YT?.PlayerState.ENDED
+                event.data === window.YT?.PlayerState.PAUSED
               ) {
                 updatePlaybackState(false);
               }
@@ -212,7 +238,6 @@ function YouTubeSyncPlayer({
 
         playerRef.current = player;
 
-        // Share playback position periodically.
         syncInterval = window.setInterval(() => {
           const currentPlayer = playerRef.current;
 
@@ -235,7 +260,10 @@ function YouTubeSyncPlayer({
           updatePlaybackState(true);
         }, 500);
       } catch (error) {
-        console.error("YouTube player initialization failed:", error);
+        console.error(
+          "YouTube player initialization failed:",
+          error
+        );
       }
     }
 
@@ -251,9 +279,8 @@ function YouTubeSyncPlayer({
       playerRef.current?.destroy();
       playerRef.current = null;
     };
-  }, [videoId, partyId, username]);
+  }, [videoId, partyId, username, autoPlay]);
 
-  // Listen for playback updates from other tabs.
   useEffect(() => {
     function handleStorageChange(event: StorageEvent) {
       if (

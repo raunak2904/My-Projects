@@ -24,6 +24,15 @@ import {
 import type {
   WatchPartyCurrentVideo,
 } from "../services/watchPartyCurrentVideoService";
+import {
+  getWatchPartyHistory,
+  recordNewVideoInHistory,
+  goToPreviousVideo,
+  goToNextVideo,
+} from "../services/watchPartyHistoryService";
+import type {
+  WatchPartyHistoryState,
+} from "../services/watchPartyHistoryService";
 import type {
   YouTubeQueueItem,
   YouTubeSearchResult,
@@ -232,6 +241,18 @@ function WatchPartyRoom() {
   const [currentVideo, setCurrentVideo] =
     useState<WatchPartyCurrentVideo | null>(null);
 
+  // Auto-play Next is enabled by default and saved separately for each party.
+  const [autoPlayNext, setAutoPlayNext] = useState(true);
+
+  // Stores the video ID selected by an automatic transition.
+  const [autoPlayVideoId, setAutoPlayVideoId] =
+    useState<string | null>(null);
+
+  const [history, setHistory] = useState<WatchPartyHistoryState>({
+    back: [],
+    forward: [],
+  });
+
   // YouTube search state.
   const [searchResults, setSearchResults] =
     useState<YouTubeSearchResult[]>([]);
@@ -246,6 +267,47 @@ function WatchPartyRoom() {
     Boolean(party && loggedInUser) &&
     loggedInUser?.username.toLowerCase() ===
       party?.hostUsername.toLowerCase();
+
+  // Reset playback whenever the host changes the selected video.
+  function resetPlaybackState() {
+    if (!partyId || !party || !loggedInUser) return;
+
+    savePlaybackState(partyId, {
+      isPlaying: false,
+      currentTime: 0,
+      updatedAt: Date.now(),
+      updatedBy: loggedInUser.username,
+    });
+  }
+
+  // Save the selected video, including the original-video marker.
+  function selectVideo(
+    video: WatchPartyCurrentVideo | null
+  ) {
+    if (!partyId || !party || !loggedInUser) return;
+
+    resetPlaybackState();
+
+    if (video) {
+      saveCurrentPartyVideo(
+        partyId,
+        {
+          videoId: video.videoId,
+          title: video.title,
+          channelTitle: video.channelTitle,
+          thumbnailUrl: video.thumbnailUrl,
+        },
+        loggedInUser.username
+      );
+    } else {
+      localStorage.setItem(
+        `kizunaWatchPartyCurrentVideo_${partyId}`,
+        JSON.stringify(null)
+      );
+    }
+
+    setCurrentVideo(video);
+  }
 
   // Apply playback state to direct HTML video.
   function applyPlaybackState(state: WatchPartyPlaybackState) {
@@ -292,6 +354,7 @@ function WatchPartyRoom() {
       setMessages([]);
       setQueue([]);
       setCurrentVideo(null);
+      setHistory({ back: [], forward: [] });
       setSearchResults([]);
       return;
     }
@@ -300,18 +363,61 @@ function WatchPartyRoom() {
 
     setMessages(getPartyMessages(currentPartyId));
     setQueue(getWatchPartyQueue(currentPartyId));
-
-    const savedCurrentVideo = getCurrentPartyVideo(currentPartyId);
-
-    setCurrentVideo(savedCurrentVideo);
+    setCurrentVideo(getCurrentPartyVideo(currentPartyId));
+    setHistory(getWatchPartyHistory(currentPartyId));
   }, [partyId, party?.id]);
+
+  // Load this party's Auto-play Next preference and sync it across browser tabs.
+  useEffect(() => {
+    if (!partyId) {
+      setAutoPlayNext(true);
+      return;
+    }
+
+    const storageKey = `kizunaWatchPartyAutoPlay_${partyId}`;
+    const savedPreference = localStorage.getItem(storageKey);
+
+    setAutoPlayNext(
+      savedPreference === null ? true : savedPreference === "true"
+    );
+
+    function handleAutoPlayStorageChange(event: StorageEvent) {
+      if (event.key !== storageKey) return;
+
+      setAutoPlayNext(
+        event.newValue === null ? true : event.newValue === "true"
+      );
+    }
+
+    window.addEventListener("storage", handleAutoPlayStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleAutoPlayStorageChange);
+    };
+  }, [partyId]);
+
+  function handleToggleAutoPlayNext() {
+    if (!partyId || !isHost) return;
+
+    const nextValue = !autoPlayNext;
+
+    setAutoPlayNext(nextValue);
+
+    if (!nextValue) {
+      setAutoPlayVideoId(null);
+    }
+
+    localStorage.setItem(
+      `kizunaWatchPartyAutoPlay_${partyId}`,
+      String(nextValue)
+    );
+  }
 
   // Listen for queue changes from other browser tabs.
   useEffect(() => {
     if (!partyId) return;
 
     const currentPartyId = partyId;
-
     const queueStorageKey =
       `kizunaWatchPartyQueue_${currentPartyId}`;
 
@@ -333,24 +439,40 @@ function WatchPartyRoom() {
     if (!partyId) return;
 
     const currentPartyId = partyId;
-
     const currentVideoStorageKey =
       `kizunaWatchPartyCurrentVideo_${currentPartyId}`;
 
     function handleCurrentVideoChange(event: StorageEvent) {
       if (event.key !== currentVideoStorageKey) return;
 
-      const updatedVideo = getCurrentPartyVideo(currentPartyId);
-
-      if (updatedVideo) {
-        setCurrentVideo(updatedVideo);
-      }
+      setCurrentVideo(getCurrentPartyVideo(currentPartyId));
     }
 
     window.addEventListener("storage", handleCurrentVideoChange);
 
     return () => {
       window.removeEventListener("storage", handleCurrentVideoChange);
+    };
+  }, [partyId]);
+
+  // Listen for history changes from other browser tabs.
+  useEffect(() => {
+    if (!partyId) return;
+
+    const currentPartyId = partyId;
+    const historyStorageKey =
+      `kizunaWatchPartyHistory_${currentPartyId}`;
+
+    function handleHistoryStorageChange(event: StorageEvent) {
+      if (event.key !== historyStorageKey) return;
+
+      setHistory(getWatchPartyHistory(currentPartyId));
+    }
+
+    window.addEventListener("storage", handleHistoryStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleHistoryStorageChange);
     };
   }, [partyId]);
 
@@ -485,7 +607,11 @@ function WatchPartyRoom() {
   }
 
   // Host selects an approved video to play.
-  function handlePlayNext(item: YouTubeQueueItem) {
+  // Automatic transitions explicitly request autoplay.
+  function handlePlayNext(
+    item: YouTubeQueueItem,
+    shouldAutoPlay = false
+  ) {
     if (!partyId || !party || !isHost || !loggedInUser) return;
 
     if (item.status !== "approved") return;
@@ -497,30 +623,77 @@ function WatchPartyRoom() {
       thumbnailUrl: item.thumbnailUrl,
     };
 
+    setAutoPlayVideoId(
+      shouldAutoPlay ? item.videoId : null
+    );
+
+    const updatedHistory = recordNewVideoInHistory(
+      partyId,
+      currentVideo
+    );
+
+    setHistory(updatedHistory);
+
     const savedVideo = saveCurrentPartyVideo(
       partyId,
       videoData,
       loggedInUser.username
     );
 
-    // Reset playback so the new video doesn't inherit
-    // the previous video's timestamp or playing status.
-    savePlaybackState(partyId, {
-      isPlaying: false,
-      currentTime: 0,
-      updatedAt: Date.now(),
-      updatedBy: loggedInUser.username,
-    });
-
+    resetPlaybackState();
     setCurrentVideo(savedVideo);
 
-    // Remove the selected video from the queue.
     const updatedQueue = removeVideoFromQueue(
       partyId,
       item.id
     );
 
     setQueue(updatedQueue);
+  }
+
+  // When a video ends, play the next approved item automatically.
+  function handleVideoEnded() {
+    if (!isHost || !autoPlayNext) return;
+
+    const nextApprovedVideo = queue.find(
+      (item) => item.status === "approved"
+    );
+
+    if (!nextApprovedVideo) return;
+
+    handlePlayNext(nextApprovedVideo, true);
+  }
+
+  // Host navigates backward through playback history.
+  function handlePlayPrevious() {
+    if (!partyId || !party || !isHost) return;
+
+    const navigation = goToPreviousVideo(
+      partyId,
+      currentVideo
+    );
+
+    if (!navigation) return;
+
+    setAutoPlayVideoId(null);
+    setHistory(navigation.history);
+    selectVideo(navigation.video);
+  }
+
+  // Host navigates forward through playback history.
+  function handlePlayForward() {
+    if (!partyId || !party || !isHost) return;
+
+    const navigation = goToNextVideo(
+      partyId,
+      currentVideo
+    );
+
+    if (!navigation) return;
+
+    setAutoPlayVideoId(null);
+    setHistory(navigation.history);
+    selectVideo(navigation.video);
   }
 
   if (!party) {
@@ -548,8 +721,6 @@ function WatchPartyRoom() {
     );
   }
 
-  // The original party video is used until the host selects
-  // another video from the approved queue.
   const activeVideoUrl =
     currentVideo
       ? `https://www.youtube.com/watch?v=${currentVideo.videoId}`
@@ -683,6 +854,8 @@ function WatchPartyRoom() {
                   username={
                     loggedInUser?.username ?? party.hostUsername
                   }
+                  onVideoEnded={handleVideoEnded}
+                  autoPlay={autoPlayVideoId === youtubeVideoId}
                 />
               )}
 
@@ -713,6 +886,7 @@ function WatchPartyRoom() {
                     onPause={handleVideoPause}
                     onSeeked={handleVideoSeeked}
                     onTimeUpdate={handleVideoTimeUpdate}
+                    onEnded={handleVideoEnded}
                   >
                     <source src={directVideoUrl} />
                     Your browser does not support HTML video playback.
@@ -810,6 +984,83 @@ function WatchPartyRoom() {
                 )}
               </div>
             </div>
+
+            {/* Auto-play Next Setting */}
+            {isHost && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-bold text-white">
+                      Auto-play Next
+                    </h2>
+                    <p className="mt-1 text-xs text-gray-400">
+                      Automatically play the next approved video when the
+                      current video finishes.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={autoPlayNext}
+                    onClick={handleToggleAutoPlayNext}
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
+                      autoPlayNext ? "bg-violet-600" : "bg-slate-700"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white transition-transform ${
+                        autoPlayNext ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <p className="mt-3 text-xs font-medium text-gray-400">
+                  Auto-play is {autoPlayNext ? "ON" : "OFF"}.
+                  {autoPlayNext
+                    ? " The next approved video will start automatically."
+                    : " The host must select Play Next manually."}
+                </p>
+              </div>
+            )}
+
+            {/* Playback History Controls */}
+            {isHost && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-bold text-white">
+                      Playback Navigation
+                    </h2>
+
+                    <p className="mt-1 text-xs text-gray-400">
+                      Move through previously played videos.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={handlePlayPrevious}
+                      disabled={history.back.length === 0}
+                      className="flex-1 rounded-xl border border-slate-700 px-5 py-3 font-semibold text-gray-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                    >
+                      ⏮ Previous
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handlePlayForward}
+                      disabled={history.forward.length === 0}
+                      className="flex-1 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                    >
+                      Next ⏭
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* YouTube Search */}
             <YouTubeSearch

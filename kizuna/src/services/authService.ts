@@ -1,3 +1,4 @@
+
 export type UserProfile = {
   fullName: string;
   username: string;
@@ -15,6 +16,7 @@ type StoredAccount = UserProfile & {
 };
 
 const ACCOUNT_KEY = "kizunaAccount";
+const USERS_KEY = "kizunaUsers";
 
 // Generate a secure password hash using the browser's Web Crypto API.
 async function hashPassword(
@@ -47,23 +49,97 @@ async function hashPassword(
     .join("");
 }
 
+// Convert a stored account into a public profile.
+function toUserProfile(account: StoredAccount): UserProfile {
+  return {
+    fullName: account.fullName,
+    username: account.username,
+    email: account.email,
+    ...(account.bio !== undefined && { bio: account.bio }),
+    ...(account.location !== undefined && {
+      location: account.location,
+    }),
+    ...(account.interests !== undefined && {
+      interests: account.interests,
+    }),
+    ...(account.profileImage !== undefined && {
+      profileImage: account.profileImage,
+    }),
+    ...(account.coverImage !== undefined && {
+      coverImage: account.coverImage,
+    }),
+  };
+}
+
+// Read all registered accounts.
+// Also supports migrating the old single-account storage.
+function getStoredAccounts(): StoredAccount[] {
+  let accounts: StoredAccount[] = [];
+
+  try {
+    accounts = JSON.parse(
+      localStorage.getItem(USERS_KEY) || "[]"
+    ) as StoredAccount[];
+
+    if (!Array.isArray(accounts)) {
+      accounts = [];
+    }
+  } catch {
+    accounts = [];
+  }
+
+  try {
+    const oldAccount = localStorage.getItem(ACCOUNT_KEY);
+
+    if (oldAccount) {
+      const account = JSON.parse(oldAccount) as StoredAccount;
+
+      const alreadyExists = accounts.some(
+        (item) =>
+          item.email.toLowerCase() === account.email.toLowerCase()
+      );
+
+      if (!alreadyExists) {
+        accounts.push(account);
+      }
+    }
+  } catch {
+    // Ignore invalid legacy account data.
+  }
+
+  return accounts;
+}
+
+// Get the public profiles of all registered users.
+// Used by Kizuna's user search and messaging features.
+export function getRegisteredUsers(): UserProfile[] {
+  return getStoredAccounts().map(toUserProfile);
+}
+
 // Register a new account.
 export async function registerAccount(
   profile: UserProfile,
   password: string
 ): Promise<void> {
-  const existingAccount = localStorage.getItem(ACCOUNT_KEY);
+  const accounts = getStoredAccounts();
 
-  if (existingAccount) {
-    const account = JSON.parse(existingAccount) as StoredAccount;
+  const email = profile.email.trim().toLowerCase();
+  const username = profile.username.trim().replace(/^@/, "").toLowerCase();
 
-    if (account.email.toLowerCase() === profile.email.toLowerCase()) {
-      throw new Error("An account with this email already exists.");
-    }
+  if (
+    accounts.some(
+      (account) => account.email.toLowerCase() === email
+    )
+  ) {
+    throw new Error("An account with this email already exists.");
+  }
 
-    throw new Error(
-      "An account already exists in this frontend demo."
-    );
+  if (
+    accounts.some(
+      (account) => account.username.toLowerCase() === username
+    )
+  ) {
+    throw new Error("This username is already taken.");
   }
 
   const saltArray = crypto.getRandomValues(new Uint8Array(16));
@@ -76,10 +152,17 @@ export async function registerAccount(
 
   const newAccount: StoredAccount = {
     ...profile,
+    username,
+    email,
     passwordHash,
     passwordSalt: salt,
   };
 
+  accounts.push(newAccount);
+
+  localStorage.setItem(USERS_KEY, JSON.stringify(accounts));
+
+  // Keep the currently active account compatible with existing features.
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(newAccount));
 }
 
@@ -88,19 +171,14 @@ export async function authenticateAccount(
   email: string,
   password: string
 ): Promise<UserProfile | null> {
-  const savedAccount = localStorage.getItem(ACCOUNT_KEY);
+  const accounts = getStoredAccounts();
 
-  if (!savedAccount) {
-    return null;
-  }
+  const account = accounts.find(
+    (item) =>
+      item.email.toLowerCase() === email.trim().toLowerCase()
+  );
 
-  const account = JSON.parse(savedAccount) as StoredAccount;
-
-  if (email.trim().toLowerCase() !== account.email.toLowerCase()) {
-    return null;
-  }
-
-  if (!account.passwordHash || !account.passwordSalt) {
+  if (!account || !account.passwordHash || !account.passwordSalt) {
     return null;
   }
 
@@ -113,22 +191,9 @@ export async function authenticateAccount(
     return null;
   }
 
-  return {
-  fullName: account.fullName,
-  username: account.username,
-  email: account.email,
-  ...(account.bio !== undefined && { bio: account.bio }),
-  ...(account.location !== undefined && {
-    location: account.location,
-  }),
-  ...(account.interests !== undefined && {
-    interests: account.interests,
-  }),
-  ...(account.profileImage !== undefined && {
-    profileImage: account.profileImage,
-  }),
-  ...(account.coverImage !== undefined && {
-    coverImage: account.coverImage,
-  }),
-};
+  // Save migrated accounts and update the active account.
+  localStorage.setItem(USERS_KEY, JSON.stringify(accounts));
+  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+
+  return toUserProfile(account);
 }

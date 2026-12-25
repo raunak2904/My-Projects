@@ -26,15 +26,12 @@ function Navbar() {
   const [isVisible, setIsVisible] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-
   const [user, setUser] = useState<UserProfile | null>(getLoggedInUser);
 
-  // Update login state when the page changes.
   useEffect(() => {
     setUser(getLoggedInUser());
   }, [location.pathname]);
 
-  // Navbar scroll animation.
   useEffect(() => {
     let lastScrollY = window.scrollY;
 
@@ -55,12 +52,9 @@ function Navbar() {
 
     window.addEventListener("scroll", handleScroll);
 
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Logout from both storage locations.
   const handleLogout = () => {
     localStorage.removeItem("kizunaUser");
     sessionStorage.removeItem("kizunaUser");
@@ -78,7 +72,6 @@ function Navbar() {
         isVisible ? "translate-y-0" : "-translate-y-full"
       }`}
     >
-      {/* Logo */}
       <Link
         to="/"
         className="text-2xl font-bold text-violet-400"
@@ -87,7 +80,6 @@ function Navbar() {
         Kizuna
       </Link>
 
-      {/* Mobile Menu Button */}
       <button
         className="text-2xl text-white md:hidden"
         onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -97,7 +89,6 @@ function Navbar() {
         {isMenuOpen ? "✕" : "☰"}
       </button>
 
-      {/* Desktop Navigation */}
       <div className="hidden items-center gap-8 md:flex">
         <Link to="/" className="text-gray-300 transition hover:text-white">
           Home
@@ -113,9 +104,21 @@ function Navbar() {
         >
           Communities
         </Link>
+
+        {user && (
+          <Link
+            to="/messages"
+            className={`transition hover:text-white ${
+              location.pathname === "/messages"
+                ? "font-semibold text-violet-400"
+                : "text-gray-300"
+            }`}
+          >
+            Messages
+          </Link>
+        )}
       </div>
 
-      {/* Desktop Authentication / Profile */}
       <div className="relative hidden items-center gap-3 md:flex">
         {user ? (
           <>
@@ -183,7 +186,6 @@ function Navbar() {
         )}
       </div>
 
-      {/* Mobile Dropdown Menu */}
       <div
         className={`absolute left-0 top-full w-full overflow-y-auto border-b border-slate-800 bg-slate-950 shadow-xl transition-all duration-500 ease-in-out md:hidden ${
           isMenuOpen
@@ -215,6 +217,20 @@ function Navbar() {
           >
             Communities
           </Link>
+
+          {user && (
+            <Link
+              to="/messages"
+              onClick={() => setIsMenuOpen(false)}
+              className={`${
+                location.pathname === "/messages"
+                  ? "font-semibold text-violet-400"
+                  : "text-gray-300"
+              }`}
+            >
+              Messages
+            </Link>
+          )}
 
           <div className="flex flex-col gap-4 border-t border-slate-800 pt-4">
             {user ? (
