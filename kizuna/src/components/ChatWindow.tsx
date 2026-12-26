@@ -1,13 +1,24 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ChangeEvent } from "react";
-import type { Message } from "../types/message";
+import type { Message, Conversation } from "../types/message";
 import { getMediaUrl } from "../services/mediaStorage";
+import {
+  addGroupMembers,
+  removeGroupMember,
+  promoteGroupAdmin,
+  demoteGroupAdmin,
+  leaveGroupConversation,
+} from "../services/messageService";
 
 type ChatWindowProps = {
   messages: Message[];
   currentUsername: string;
   otherUsername: string;
+  conversation?: Conversation;
+  availableUsernames: string[];
+  onGroupUpdated: (conversation: Conversation) => void;
+  onLeaveGroup: () => void;
   onSendMessage: (text: string) => void;
   onSendImage: (file: File, caption: string) => Promise<void>;
   onEditMessage: (messageId: string, newText: string) => void;
@@ -20,6 +31,10 @@ function ChatWindow({
   messages,
   currentUsername,
   otherUsername,
+  conversation,
+  availableUsernames,
+  onGroupUpdated,
+  onLeaveGroup,
   onSendMessage,
   onSendImage,
   onEditMessage,
@@ -39,8 +54,51 @@ function ChatWindow({
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
 
+  const [showGroupInfo, setShowGroupInfo] = useState(false);
+  const [showAddMembers, setShowAddMembers] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [selectedNewMembers, setSelectedNewMembers] = useState<string[]>([]);
+
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isGroup = conversation?.type === "group";
+  const groupName = conversation?.groupName || otherUsername;
+  const memberCount = conversation?.participants.length ?? 0;
+
+  const groupCreator = conversation?.createdBy;
+  const groupAdmins = conversation?.admins ?? [];
+
+  const isCreator =
+    !!groupCreator &&
+    groupCreator.toLowerCase() === currentUsername.toLowerCase();
+
+  const isAdmin = groupAdmins.some(
+    (admin) => admin.toLowerCase() === currentUsername.toLowerCase()
+  );
+
+  const canManageMembers = isAdmin;
+  const canManageAdmins = isCreator;
+
+  const availableToAdd = useMemo(() => {
+    if (!conversation) return [];
+
+    const query = memberSearch.trim().toLowerCase();
+
+    return availableUsernames.filter((username) => {
+      const alreadyMember = conversation.participants.some(
+        (member) => member.toLowerCase() === username.toLowerCase()
+      );
+
+      const isCurrentUser =
+        username.toLowerCase() === currentUsername.toLowerCase();
+
+      const matchesSearch =
+        !query || username.toLowerCase().includes(query);
+
+      return !alreadyMember && !isCurrentUser && matchesSearch;
+    });
+  }, [availableUsernames, conversation, currentUsername, memberSearch]);
 
   useEffect(() => {
     let active = true;
@@ -103,9 +161,7 @@ function ChatWindow({
     setMessageText("");
   };
 
-  const handleImageChange = (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -181,9 +237,140 @@ function ChatWindow({
     cancelEditing();
   };
 
+  const handleAddMembers = () => {
+    if (!conversation || selectedNewMembers.length === 0) return;
+
+    try {
+      const updated = addGroupMembers(
+        conversation.id,
+        currentUsername,
+        selectedNewMembers
+      );
+
+      onGroupUpdated(updated);
+      setSelectedNewMembers([]);
+      setMemberSearch("");
+      setShowAddMembers(false);
+
+      window.alert("New members added successfully.");
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to add members."
+      );
+    }
+  };
+
+  const handleRemoveMember = (username: string) => {
+    if (!conversation) return;
+
+    if (!window.confirm(`Remove @${username} from this group?`)) {
+      return;
+    }
+
+    try {
+      const updated = removeGroupMember(
+        conversation.id,
+        currentUsername,
+        username
+      );
+
+      onGroupUpdated(updated);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to remove this member."
+      );
+    }
+  };
+
+  const handlePromoteAdmin = (username: string) => {
+    if (!conversation) return;
+
+    if (!window.confirm(`Make @${username} a group admin?`)) {
+      return;
+    }
+
+    try {
+      const updated = promoteGroupAdmin(
+        conversation.id,
+        currentUsername,
+        username
+      );
+
+      onGroupUpdated(updated);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to promote this member."
+      );
+    }
+  };
+
+  const handleDemoteAdmin = (username: string) => {
+    if (!conversation) return;
+
+    if (!window.confirm(`Remove admin privileges from @${username}?`)) {
+      return;
+    }
+
+    try {
+      const updated = demoteGroupAdmin(
+        conversation.id,
+        currentUsername,
+        username
+      );
+
+      onGroupUpdated(updated);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to demote this admin."
+      );
+    }
+  };
+
+  const handleLeaveGroup = () => {
+    if (!conversation) return;
+
+    const confirmation = isCreator
+      ? "You are the group creator. If you leave, ownership will transfer to another member. Continue?"
+      : "Are you sure you want to leave this group?";
+
+    if (!window.confirm(confirmation)) return;
+
+    try {
+      leaveGroupConversation(conversation.id, currentUsername);
+      setShowGroupInfo(false);
+      onLeaveGroup();
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to leave this group."
+      );
+    }
+  };
+
+  const toggleNewMember = (username: string) => {
+    setSelectedNewMembers((previous) =>
+      previous.some(
+        (member) => member.toLowerCase() === username.toLowerCase()
+      )
+        ? previous.filter(
+            (member) => member.toLowerCase() !== username.toLowerCase()
+          )
+        : [...previous, username]
+    );
+  };
+
   return (
     <section
-      className="flex h-full min-h-0 flex-col"
+      className="relative flex h-full min-h-0 flex-col"
       style={{
         backgroundColor: "var(--bg-secondary)",
         color: "var(--text-primary)",
@@ -204,20 +391,357 @@ function ChatWindow({
           <span className="text-xl">←</span>
         </button>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
-          {otherUsername.charAt(0).toUpperCase()}
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
+          {isGroup ? "👥" : otherUsername.charAt(0).toUpperCase()}
         </div>
 
-        <div>
-          <h3 className="font-semibold">{otherUsername}</h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-base font-semibold leading-tight">
+            {isGroup ? groupName : otherUsername}
+          </h3>
+
           <p
-            className="text-xs"
+            className="mt-1 text-xs"
             style={{ color: "var(--text-secondary)" }}
           >
-            Personal conversation
+            {isGroup
+              ? `${memberCount} members · Group conversation`
+              : "Personal conversation"}
           </p>
         </div>
+
+        {isGroup && (
+          <button
+            type="button"
+            onClick={() => setShowGroupInfo((previous) => !previous)}
+            aria-label="Group information"
+            title="Group information"
+            className="rounded-xl border p-2.5 transition hover:border-pink-500 hover:bg-pink-500/10"
+            style={{
+              borderColor: "var(--border)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-5 w-5"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 11v5m0-8h.01"
+              />
+            </svg>
+          </button>
+        )}
       </header>
+
+      {/* Group Information Panel */}
+      {isGroup && showGroupInfo && conversation && (
+        <div
+          className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto p-4 pt-16"
+          style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
+          onClick={() => setShowGroupInfo(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
+            style={{
+              backgroundColor: "var(--bg-card)",
+              borderColor: "var(--border)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div
+              className="flex items-center justify-between border-b p-5"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <h3 className="text-lg font-bold">Group Information</h3>
+
+              <button
+                type="button"
+                onClick={() => setShowGroupInfo(false)}
+                aria-label="Close group information"
+                className="rounded-lg px-3 py-1 text-xl transition hover:bg-pink-500/10"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-5">
+              <div className="flex flex-col items-center text-center">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 text-3xl text-white">
+                  👥
+                </div>
+
+                <h4 className="mt-3 text-xl font-bold">{groupName}</h4>
+
+                <p
+                  className="mt-1 text-sm"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {memberCount} members
+                </p>
+              </div>
+
+              {conversation.groupDescription && (
+                <div className="mt-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-pink-500">
+                    About
+                  </p>
+
+                  <p
+                    className="mt-2 whitespace-pre-wrap text-sm"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {conversation.groupDescription}
+                  </p>
+                </div>
+              )}
+
+              {/* Members */}
+              <div className="mt-6">
+                <div className="mb-3 flex items-center justify-between">
+                  <h4 className="font-semibold">Members</h4>
+
+                  <span
+                    className="text-xs"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {memberCount} total
+                  </span>
+                </div>
+
+                <div className="max-h-72 space-y-2 overflow-y-auto">
+                  {conversation.participants.map((username) => {
+                    const isMemberAdmin = groupAdmins.some(
+                      (admin) =>
+                        admin.toLowerCase() === username.toLowerCase()
+                    );
+
+                    const isMemberCreator =
+                      groupCreator?.toLowerCase() === username.toLowerCase();
+
+                    const isSelf =
+                      username.toLowerCase() === currentUsername.toLowerCase();
+
+                    const canRemove =
+                      canManageMembers &&
+                      !isMemberCreator &&
+                      (!isMemberAdmin || canManageAdmins) &&
+                      !isSelf;
+
+                    return (
+                      <div
+                        key={username}
+                        className="flex items-center gap-3 rounded-xl p-3"
+                        style={{ backgroundColor: "var(--bg-secondary)" }}
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
+                          {username.charAt(0).toUpperCase()}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">
+                            @{username}
+                            {isSelf && (
+                              <span
+                                className="ml-2 text-xs font-normal"
+                                style={{ color: "var(--text-secondary)" }}
+                              >
+                                You
+                              </span>
+                            )}
+                          </p>
+
+                          {(isMemberCreator || isMemberAdmin) && (
+                            <p className="mt-0.5 text-xs text-pink-500">
+                              {isMemberCreator ? "Group creator" : "Admin"}
+                            </p>
+                          )}
+                        </div>
+
+                        {isMemberAdmin && (
+                          <span className="rounded-full bg-pink-500/10 px-2 py-1 text-xs font-semibold text-pink-500">
+                            Admin
+                          </span>
+                        )}
+
+                        {canManageAdmins &&
+                          isMemberAdmin &&
+                          !isMemberCreator && (
+                            <button
+                              type="button"
+                              onClick={() => handleDemoteAdmin(username)}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-amber-500 transition hover:bg-amber-500/10"
+                            >
+                              Demote
+                            </button>
+                          )}
+
+                        {canManageAdmins &&
+                          !isMemberAdmin &&
+                          !isMemberCreator && (
+                            <button
+                              type="button"
+                              onClick={() => handlePromoteAdmin(username)}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-pink-500 transition hover:bg-pink-500/10"
+                            >
+                              Make admin
+                            </button>
+                          )}
+
+                        {canRemove && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMember(username)}
+                            className="rounded-lg px-2 py-1 text-xs font-medium text-red-500 transition hover:bg-red-500/10"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Add Members */}
+              {canManageMembers && (
+                <div className="mt-5">
+                  {!showAddMembers ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddMembers(true)}
+                      className="w-full rounded-xl border border-pink-500/40 px-4 py-3 text-sm font-semibold text-pink-500 transition hover:bg-pink-500/10"
+                    >
+                      + Add Members
+                    </button>
+                  ) : (
+                    <div
+                      className="rounded-xl border p-4"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      <div className="mb-3 flex items-center justify-between">
+                        <h4 className="font-semibold">Add Members</h4>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAddMembers(false);
+                            setSelectedNewMembers([]);
+                            setMemberSearch("");
+                          }}
+                          className="text-sm"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={memberSearch}
+                        onChange={(event) =>
+                          setMemberSearch(event.target.value)
+                        }
+                        placeholder="Search usernames..."
+                        className="mb-3 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-pink-500"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border)",
+                          color: "var(--text-primary)",
+                        }}
+                      />
+
+                      <div className="max-h-40 space-y-1 overflow-y-auto">
+                        {availableToAdd.length > 0 ? (
+                          availableToAdd.map((username) => {
+                            const selected = selectedNewMembers.some(
+                              (member) =>
+                                member.toLowerCase() === username.toLowerCase()
+                            );
+
+                            return (
+                              <button
+                                key={username}
+                                type="button"
+                                onClick={() => toggleNewMember(username)}
+                                className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-pink-500/10"
+                              >
+                                <span className="flex h-5 w-5 items-center justify-center rounded border text-xs"
+                                  style={{
+                                    borderColor: selected
+                                      ? "#db2777"
+                                      : "var(--border)",
+                                    backgroundColor: selected
+                                      ? "#db2777"
+                                      : "transparent",
+                                    color: "#fff",
+                                  }}
+                                >
+                                  {selected ? "✓" : ""}
+                                </span>
+
+                                <span className="text-sm">@{username}</span>
+                              </button>
+                            );
+                          })
+                        ) : (
+                          <p
+                            className="p-3 text-center text-sm"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            No available users found.
+                          </p>
+                        )}
+                      </div>
+
+                      <p
+                        className="mt-2 text-xs"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {selectedNewMembers.length} selected
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={handleAddMembers}
+                        disabled={selectedNewMembers.length === 0}
+                        className="mt-3 w-full rounded-xl bg-pink-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Add Selected Members
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Leave Group */}
+              <button
+                type="button"
+                onClick={handleLeaveGroup}
+                className="mt-5 w-full rounded-xl border border-red-500/30 px-4 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-500/10"
+              >
+                Leave Group
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowGroupInfo(false)}
+                className="mt-3 w-full rounded-xl bg-pink-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-pink-500"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <div
@@ -226,10 +750,12 @@ function ChatWindow({
       >
         {messages.length === 0 ? (
           <div
-            className="flex h-full items-center justify-center text-sm"
+            className="flex h-full items-center justify-center text-center text-sm"
             style={{ color: "var(--text-secondary)" }}
           >
-            Start your conversation with {otherUsername}.
+            {isGroup
+              ? `Start the conversation in ${groupName}.`
+              : `Start your conversation with ${otherUsername}.`}
           </div>
         ) : (
           messages.map((message) => {
@@ -252,7 +778,9 @@ function ChatWindow({
                     backgroundColor: isOwnMessage
                       ? "#db2777"
                       : "var(--bg-card)",
-                    color: isOwnMessage ? "#ffffff" : "var(--text-primary)",
+                    color: isOwnMessage
+                      ? "#ffffff"
+                      : "var(--text-primary)",
                     border: isOwnMessage
                       ? "1px solid transparent"
                       : "1px solid var(--border)",
@@ -260,6 +788,12 @@ function ChatWindow({
                     borderBottomLeftRadius: isOwnMessage ? undefined : "4px",
                   }}
                 >
+                  {isGroup && !isOwnMessage && (
+                    <p className="mb-1 text-xs font-semibold text-pink-500">
+                      @{message.senderUsername}
+                    </p>
+                  )}
+
                   {!isEditing && (
                     <div className="mb-1 flex items-center justify-end">
                       <button
@@ -349,7 +883,6 @@ function ChatWindow({
                     })}
                   </p>
 
-                  {/* Message Options */}
                   {openMenuId === message.id && (
                     <div
                       onClick={(event) => event.stopPropagation()}
@@ -499,7 +1032,7 @@ function ChatWindow({
         <input
           value={messageText}
           onChange={(event) => setMessageText(event.target.value)}
-          placeholder="Write a message..."
+          placeholder={isGroup ? `Message ${groupName}...` : "Write a message..."}
           disabled={!!selectedImage || sendingImage}
           className="min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-pink-500 disabled:opacity-50"
           style={{

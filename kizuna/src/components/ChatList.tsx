@@ -54,6 +54,28 @@ function ChatList({
         username.toLowerCase() !== currentUsername.toLowerCase()
     ) || "Unknown User";
 
+  const getConversationName = (conversation: Conversation) =>
+    conversation.type === "group"
+      ? conversation.groupName?.trim() || "Group Chat"
+      : getOtherUser(conversation);
+
+  const getMessagePreview = (
+    conversation: Conversation,
+    lastMessage: string
+  ) => {
+    if (!lastMessage) return "Start chatting";
+
+    if (conversation.type !== "group") return lastMessage;
+
+    const sender = conversation.participants.length
+      ? conversation
+      : null;
+
+    // Group messages display the sender before the message.
+    // The sender is retrieved from the latest message below.
+    return lastMessage;
+  };
+
   const sortedConversations = conversations
     .map((conversation) => ({
       conversation,
@@ -66,10 +88,10 @@ function ChatList({
     );
 
   const handleDelete = (conversation: Conversation) => {
-    const otherUser = getOtherUser(conversation);
+    const conversationName = getConversationName(conversation);
 
     const confirmed = window.confirm(
-      `Delete your conversation with ${otherUser}? This will only remove it from your inbox and hide its messages for you.`
+      `Delete your conversation with ${conversationName}? This will only remove it from your inbox and hide its messages for you.`
     );
 
     if (confirmed) {
@@ -86,7 +108,6 @@ function ChatList({
         color: "var(--text-primary)",
       }}
     >
-      {/* Inbox Heading */}
       <div
         className="border-b p-5"
         style={{ borderColor: "var(--border)" }}
@@ -101,7 +122,6 @@ function ChatList({
         </p>
       </div>
 
-      {/* Conversation List */}
       <div className="flex-1 overflow-y-auto">
         {sortedConversations.length === 0 ? (
           <div
@@ -112,7 +132,8 @@ function ChatList({
           </div>
         ) : (
           sortedConversations.map(({ conversation, preview }) => {
-            const otherUser = getOtherUser(conversation);
+            const conversationName = getConversationName(conversation);
+            const isGroup = conversation.type === "group";
             const isSelected =
               selectedConversationId === conversation.id;
             const unreadCount = unreadCounts[conversation.id] || 0;
@@ -135,9 +156,10 @@ function ChatList({
                   className="min-w-0 flex-1 p-4 text-left"
                 >
                   <div className="flex items-center gap-3">
-                    {/* Avatar */}
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
-                      {otherUser.charAt(0).toUpperCase()}
+                      {isGroup
+                        ? "👥"
+                        : conversationName.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -149,7 +171,7 @@ function ChatList({
                               : "font-semibold"
                           }`}
                         >
-                          {otherUser}
+                          {conversationName}
                         </p>
 
                         <span
@@ -178,7 +200,10 @@ function ChatList({
                             fontWeight: hasUnread ? 600 : 400,
                           }}
                         >
-                          {preview.lastMessage || "Start chatting"}
+                          {getMessagePreview(
+                            conversation,
+                            preview.lastMessage
+                          )}
                         </p>
 
                         {hasUnread && (
@@ -191,11 +216,10 @@ function ChatList({
                   </div>
                 </button>
 
-                {/* Delete Conversation */}
                 <button
                   type="button"
                   title="Delete conversation"
-                  aria-label={`Delete conversation with ${otherUser}`}
+                  aria-label={`Delete conversation with ${conversationName}`}
                   onClick={() => handleDelete(conversation)}
                   className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                 >
