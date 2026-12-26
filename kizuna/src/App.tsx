@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
@@ -15,10 +16,16 @@ import Messages from "./pages/Messages";
 
 function App() {
   return (
-    <>
+    <div
+      className="min-h-screen flex flex-col"
+      style={{
+        background: "var(--bg-primary)",
+        color: "var(--text-primary)",
+      }}
+    >
       <Navbar />
 
-      <main className="min-h-screen bg-linear-to-br from-slate-950 via-[#111027] to-slate-950 text-white">
+      <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/watch" element={<Watch />} />
@@ -38,7 +45,7 @@ function App() {
       </main>
 
       <Footer />
-    </>
+    </div>
   );
 }
 

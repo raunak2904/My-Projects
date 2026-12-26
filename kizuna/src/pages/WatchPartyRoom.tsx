@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -808,7 +807,7 @@ function WatchPartyRoom() {
   }
 
   return (
-    <section className="min-h-screen px-6 py-12">
+    <section className="watch-party-room min-h-screen px-6 py-12">
       <div className="mx-auto max-w-7xl">
 
         {/* Room Header */}

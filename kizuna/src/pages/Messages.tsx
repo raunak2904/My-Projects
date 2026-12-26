@@ -11,6 +11,8 @@ import {
   editMessage,
   deleteMessageForMe,
   deleteMessageForEveryone,
+  deleteConversationForMe,
+  restoreConversationForMe,
 } from "../services/messageService";
 import {
   saveMediaFile,
@@ -59,11 +61,17 @@ function Messages() {
 
   const userConversations = useMemo(
     () =>
-      conversations.filter((conversation) =>
-        conversation.participants.some(
-          (participant) =>
-            participant.toLowerCase() === currentUsername.toLowerCase()
-        )
+      conversations.filter(
+        (conversation) =>
+          conversation.participants.some(
+            (participant) =>
+              participant.toLowerCase() ===
+              currentUsername.toLowerCase()
+          ) &&
+          !conversation.hiddenFor?.some(
+            (user) =>
+              user.toLowerCase() === currentUsername.toLowerCase()
+          )
       ),
     [conversations, currentUsername]
   );
@@ -132,7 +140,21 @@ function Messages() {
     );
 
     if (existingConversation) {
-      setSelectedConversation(existingConversation);
+      restoreConversationForMe(
+        existingConversation.id,
+        currentUsername
+      );
+
+      const restoredConversation = {
+        ...existingConversation,
+        hiddenFor: (existingConversation.hiddenFor || []).filter(
+          (username) =>
+            username.toLowerCase() !== currentUsername.toLowerCase()
+        ),
+      };
+
+      setConversations(getConversations());
+      setSelectedConversation(restoredConversation);
     } else {
       const newConversation: Conversation = {
         id: crypto.randomUUID(),
@@ -269,33 +291,84 @@ function Messages() {
     }
   };
 
+  const handleDeleteConversation = (conversationId: string) => {
+    deleteConversationForMe(conversationId, currentUsername);
+
+    setConversations(getConversations());
+
+    if (selectedConversation?.id === conversationId) {
+      setSelectedConversation(null);
+      setMessages([]);
+    }
+  };
+
   if (!currentUsername) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8">
+      <main
+        className="mx-auto min-h-screen max-w-7xl px-4 py-10"
+        style={{
+          backgroundColor: "var(--bg-primary)",
+          color: "var(--text-primary)",
+        }}
+      >
         <h1 className="text-3xl font-bold">Messages</h1>
 
-        <div className="mt-6 rounded-2xl border border-white/10 bg-slate-900 p-8 text-center">
+        <div
+          className="mt-6 rounded-2xl border p-8 text-center"
+          style={{
+            backgroundColor: "var(--bg-card)",
+            borderColor: "var(--border)",
+            color: "var(--text-secondary)",
+          }}
+        >
           Please log in to access your messages.
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold">Messages</h1>
+    <main
+      className="mx-auto min-h-screen max-w-7xl px-4 py-8 md:px-6"
+      style={{
+        backgroundColor: "var(--bg-primary)",
+        color: "var(--text-primary)",
+      }}
+    >
+      {/* Page Heading */}
+      <div className="mb-7">
+        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-pink-500">
+          Stay Connected
+        </span>
 
-        <p className="mt-2 text-slate-400">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+          Messages
+        </h1>
+
+        <p
+          className="mt-2 text-sm md:text-base"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Connect and chat with people on Kizuna.
         </p>
       </div>
 
-      <div className="h-[650px] overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-xl">
+      {/* Messages Container */}
+      <div
+        className="h-[650px] overflow-hidden rounded-2xl border shadow-xl"
+        style={{
+          backgroundColor: "var(--bg-card)",
+          borderColor: "var(--border)",
+        }}
+      >
         {!selectedConversation ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col">
-            <div className="border-b border-white/10 p-4">
-              <h2 className="mb-3 text-lg font-semibold">
+            {/* New Message Search */}
+            <div
+              className="border-b p-5"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <h2 className="mb-4 text-lg font-semibold">
                 New Message
               </h2>
 
@@ -304,18 +377,25 @@ function Messages() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search people by name or username..."
-                className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-pink-500"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--border)",
+                  color: "var(--text-primary)",
+                }}
               />
 
               {search.trim() && (
-                <div className="mt-3 max-h-52 space-y-1 overflow-y-auto">
+                <div
+                  className="mt-3 max-h-52 space-y-1 overflow-y-auto"
+                >
                   {filteredUsers.length > 0 ? (
                     filteredUsers.map((user) => (
                       <button
                         key={user.username}
                         type="button"
                         onClick={() => handleSelectUser(user)}
-                        className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-white/10"
+                        className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
                       >
                         {user.profileImage ? (
                           <img
@@ -324,24 +404,30 @@ function Messages() {
                             className="h-10 w-10 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-semibold text-white">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
                             {user.fullName.charAt(0).toUpperCase()}
                           </div>
                         )}
 
                         <div>
-                          <p className="text-sm font-medium text-white">
+                          <p className="text-sm font-medium">
                             {user.fullName}
                           </p>
 
-                          <p className="text-xs text-slate-400">
+                          <p
+                            className="text-xs"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
                             @{user.username}
                           </p>
                         </div>
                       </button>
                     ))
                   ) : (
-                    <p className="p-3 text-center text-sm text-slate-400">
+                    <p
+                      className="p-3 text-center text-sm"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       No users found.
                     </p>
                   )}
@@ -349,6 +435,7 @@ function Messages() {
               )}
             </div>
 
+            {/* Conversation List */}
             <div className="min-h-0 flex-1 overflow-y-auto">
               <ChatList
                 conversations={userConversations}
@@ -356,6 +443,7 @@ function Messages() {
                 selectedConversationId={null}
                 unreadCounts={unreadCounts}
                 onSelectConversation={setSelectedConversation}
+                onDeleteConversation={handleDeleteConversation}
               />
             </div>
           </div>
@@ -383,7 +471,7 @@ function Messages() {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

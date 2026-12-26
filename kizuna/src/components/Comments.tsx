@@ -23,7 +23,6 @@ type LoggedInUser = {
   profileImage?: string;
 };
 
-// Read the user from either storage type
 function getLoggedInUser(): LoggedInUser | null {
   try {
     const savedUser =
@@ -42,12 +41,10 @@ function Comments({ postId, comments }: CommentsProps) {
   const [newComment, setNewComment] = useState("");
   const [error, setError] = useState("");
 
-  // Logged-in user
   const [currentUsername] = useState(
     () => getLoggedInUser()?.username ?? null
   );
 
-  // Comment states
   const [editingCommentId, setEditingCommentId] =
     useState<string | null>(null);
 
@@ -56,7 +53,6 @@ function Comments({ postId, comments }: CommentsProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] =
     useState<string | null>(null);
 
-  // Reply states
   const [replyingTo, setReplyingTo] =
     useState<string | null>(null);
 
@@ -73,12 +69,10 @@ function Comments({ postId, comments }: CommentsProps) {
       replyId: string;
     } | null>(null);
 
-  // Refresh other components
   function refreshPosts() {
     window.dispatchEvent(new Event("kizunaPostsUpdated"));
   }
 
-  // Ownership checks
   function isCommentAuthor(comment: CommentType) {
     return currentUsername === comment.author.username;
   }
@@ -87,7 +81,6 @@ function Comments({ postId, comments }: CommentsProps) {
     return currentUsername === reply.author.username;
   }
 
-  // 20-minute editing deadline
   function canEditComment(comment: CommentType) {
     const elapsedTime =
       Date.now() - new Date(comment.createdAt).getTime();
@@ -102,7 +95,6 @@ function Comments({ postId, comments }: CommentsProps) {
     return elapsedTime >= 0 && elapsedTime <= 20 * 60 * 1000;
   }
 
-  // Add comment
   function handleAddComment() {
     if (!newComment.trim()) return;
 
@@ -116,7 +108,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
       const comment: CommentType = {
         id: crypto.randomUUID(),
-
         author: {
           fullName: user.fullName,
           username: user.username,
@@ -124,10 +115,8 @@ function Comments({ postId, comments }: CommentsProps) {
             profileImage: user.profileImage,
           }),
         },
-
         content: newComment.trim(),
         createdAt: new Date().toISOString(),
-
         likes: 0,
         likedBy: [],
         replies: [],
@@ -143,7 +132,6 @@ function Comments({ postId, comments }: CommentsProps) {
     }
   }
 
-  // Edit comment
   function handleEditComment(comment: CommentType) {
     if (!canEditComment(comment)) {
       setError("The 20-minute editing period has expired.");
@@ -175,7 +163,6 @@ function Comments({ postId, comments }: CommentsProps) {
     setError("");
   }
 
-  // Delete comment
   function handleDeleteComment(commentId: string) {
     deleteComment(postId, commentId);
     refreshPosts();
@@ -184,7 +171,6 @@ function Comments({ postId, comments }: CommentsProps) {
     setError("");
   }
 
-  // Add reply
   function handleAddReply(commentId: string) {
     if (!replyContent.trim()) return;
 
@@ -198,7 +184,6 @@ function Comments({ postId, comments }: CommentsProps) {
 
       const reply: CommentType = {
         id: crypto.randomUUID(),
-
         author: {
           fullName: user.fullName,
           username: user.username,
@@ -206,10 +191,8 @@ function Comments({ postId, comments }: CommentsProps) {
             profileImage: user.profileImage,
           }),
         },
-
         content: replyContent.trim(),
         createdAt: new Date().toISOString(),
-
         likes: 0,
         likedBy: [],
         replies: [],
@@ -226,7 +209,6 @@ function Comments({ postId, comments }: CommentsProps) {
     }
   }
 
-  // Edit reply
   function handleEditReply(reply: CommentType) {
     if (!canEditReply(reply)) {
       setError("The 20-minute editing period has expired.");
@@ -267,7 +249,6 @@ function Comments({ postId, comments }: CommentsProps) {
     setError("");
   }
 
-  // Delete reply
   function handleDeleteReply(commentId: string, replyId: string) {
     deleteReply(postId, commentId, replyId);
     refreshPosts();
@@ -276,7 +257,6 @@ function Comments({ postId, comments }: CommentsProps) {
     setError("");
   }
 
-  // Like comment
   function handleToggleCommentLike(commentId: string) {
     if (!currentUsername) {
       setError("Please log in to like comments.");
@@ -287,7 +267,6 @@ function Comments({ postId, comments }: CommentsProps) {
     refreshPosts();
   }
 
-  // Like reply
   function handleToggleReplyLike(commentId: string, replyId: string) {
     if (!currentUsername) {
       setError("Please log in to like replies.");
@@ -304,7 +283,6 @@ function Comments({ postId, comments }: CommentsProps) {
     refreshPosts();
   }
 
-  // Reusable profile image
   function ProfileImage({
     author,
   }: {
@@ -323,10 +301,21 @@ function Comments({ postId, comments }: CommentsProps) {
     );
   }
 
+  const inputClass =
+    "min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-violet-500";
+
+  const editInputClass =
+    "w-full rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 text-sm text-[var(--text-primary)] outline-none focus:border-violet-500";
+
+  const cancelButtonClass =
+    "rounded-lg px-3 py-1.5 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)]";
+
+  const modalClass =
+    "w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl";
+
   return (
-    <section className="mt-4">
-      {/* Comments Heading */}
-      <h3 className="mb-3 font-semibold text-white">
+    <section className="mt-4 text-[var(--text-primary)]">
+      <h3 className="mb-3 font-semibold">
         Comments ({comments.length})
       </h3>
 
@@ -340,7 +329,7 @@ function Comments({ postId, comments }: CommentsProps) {
             if (e.key === "Enter") handleAddComment();
           }}
           placeholder="Write a comment..."
-          className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+          className={inputClass}
         />
 
         <button
@@ -352,41 +341,37 @@ function Comments({ postId, comments }: CommentsProps) {
         </button>
       </div>
 
-      {/* Error Message */}
       {error && (
-        <p className="mt-2 text-sm text-red-400">
+        <p className="mt-2 text-sm text-red-500">
           {error}
         </p>
       )}
 
-      {/* Display Comments */}
+      {/* Comments */}
       <div className="mt-4 space-y-4">
         {comments.map((comment) => (
           <div key={comment.id}>
-            {/* Main Comment */}
             <div className="flex items-start gap-3">
               <ProfileImage author={comment.author} />
 
-              <div className="min-w-0 flex-1 rounded-xl bg-slate-950 p-3">
-                {/* Author */}
+              <div className="min-w-0 flex-1 rounded-xl bg-[var(--bg-secondary)] p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-sm font-semibold">
                     {comment.author.fullName}
                   </span>
 
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     @{comment.author.username}
                   </span>
                 </div>
 
-                {/* Comment Editing */}
                 {editingCommentId === comment.id ? (
                   <div className="mt-3">
                     <textarea
                       value={editedContent}
                       onChange={(e) => setEditedContent(e.target.value)}
                       rows={3}
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white outline-none focus:border-violet-500"
+                      className={editInputClass}
                     />
 
                     <div className="mt-2 flex justify-end gap-2">
@@ -395,7 +380,7 @@ function Comments({ postId, comments }: CommentsProps) {
                           setEditingCommentId(null);
                           setEditedContent("");
                         }}
-                        className="rounded-lg px-3 py-1.5 text-xs text-gray-300 hover:bg-slate-800"
+                        className={cancelButtonClass}
                       >
                         Cancel
                       </button>
@@ -410,13 +395,12 @@ function Comments({ postId, comments }: CommentsProps) {
                   </div>
                 ) : (
                   <>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-300">
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--text-secondary)]">
                       {comment.content}
                     </p>
 
-                    {/* Comment Actions */}
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-[var(--text-secondary)]">
                         {new Date(comment.createdAt).toLocaleString("en-IN")}
                         {comment.editedAt && " · Edited"}
                       </span>
@@ -425,8 +409,8 @@ function Comments({ postId, comments }: CommentsProps) {
                         onClick={() => handleToggleCommentLike(comment.id)}
                         className={`text-xs ${
                           (comment.likedBy ?? []).includes(currentUsername ?? "")
-                            ? "text-pink-400"
-                            : "text-gray-400 hover:text-pink-400"
+                            ? "text-pink-500"
+                            : "text-[var(--text-secondary)] hover:text-pink-500"
                         }`}
                       >
                         ♥ {comment.likes ?? 0}
@@ -439,7 +423,7 @@ function Comments({ postId, comments }: CommentsProps) {
                           );
                           setReplyContent("");
                         }}
-                        className="text-xs text-violet-400 hover:text-violet-300"
+                        className="text-xs text-violet-500 hover:text-violet-400"
                       >
                         Reply
                       </button>
@@ -448,7 +432,7 @@ function Comments({ postId, comments }: CommentsProps) {
                         canEditComment(comment) && (
                           <button
                             onClick={() => handleEditComment(comment)}
-                            className="text-xs text-violet-400 hover:text-violet-300"
+                            className="text-xs text-violet-500 hover:text-violet-400"
                           >
                             Edit
                           </button>
@@ -459,7 +443,7 @@ function Comments({ postId, comments }: CommentsProps) {
                           onClick={() =>
                             setShowDeleteConfirmation(comment.id)
                           }
-                          className="text-xs text-red-400 hover:text-red-300"
+                          className="text-xs text-red-500 hover:text-red-400"
                         >
                           Delete
                         </button>
@@ -483,7 +467,7 @@ function Comments({ postId, comments }: CommentsProps) {
                     }
                   }}
                   placeholder="Write a reply..."
-                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-violet-500"
+                  className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-violet-500"
                 />
 
                 <button
@@ -496,26 +480,24 @@ function Comments({ postId, comments }: CommentsProps) {
               </div>
             )}
 
-            {/* Display Replies */}
+            {/* Replies */}
             {(comment.replies ?? []).length > 0 && (
-              <div className="ml-10 mt-3 space-y-3 border-l border-slate-800 pl-4">
+              <div className="ml-10 mt-3 space-y-3 border-l border-[var(--border)] pl-4">
                 {(comment.replies ?? []).map((reply) => (
                   <div key={reply.id} className="flex items-start gap-3">
                     <ProfileImage author={reply.author} />
 
-                    <div className="min-w-0 flex-1 rounded-xl bg-slate-900 p-3">
-                      {/* Reply Author */}
+                    <div className="min-w-0 flex-1 rounded-xl bg-[var(--bg-card)] p-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-white">
+                        <span className="text-sm font-semibold">
                           {reply.author.fullName}
                         </span>
 
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-[var(--text-secondary)]">
                           @{reply.author.username}
                         </span>
                       </div>
 
-                      {/* Reply Editing */}
                       {editingReplyId === reply.id ? (
                         <div className="mt-3">
                           <textarea
@@ -524,7 +506,7 @@ function Comments({ postId, comments }: CommentsProps) {
                               setEditedReplyContent(e.target.value)
                             }
                             rows={2}
-                            className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white outline-none focus:border-violet-500"
+                            className={editInputClass}
                           />
 
                           <div className="mt-2 flex justify-end gap-2">
@@ -533,7 +515,7 @@ function Comments({ postId, comments }: CommentsProps) {
                                 setEditingReplyId(null);
                                 setEditedReplyContent("");
                               }}
-                              className="rounded-lg px-3 py-1.5 text-xs text-gray-300 hover:bg-slate-800"
+                              className={cancelButtonClass}
                             >
                               Cancel
                             </button>
@@ -550,13 +532,12 @@ function Comments({ postId, comments }: CommentsProps) {
                         </div>
                       ) : (
                         <>
-                          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-300">
+                          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--text-secondary)]">
                             {reply.content}
                           </p>
 
-                          {/* Reply Actions */}
                           <div className="mt-2 flex flex-wrap items-center gap-3">
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-[var(--text-secondary)]">
                               {new Date(reply.createdAt).toLocaleString("en-IN")}
                               {reply.editedAt && " · Edited"}
                             </span>
@@ -567,8 +548,8 @@ function Comments({ postId, comments }: CommentsProps) {
                               }
                               className={`text-xs ${
                                 (reply.likedBy ?? []).includes(currentUsername ?? "")
-                                  ? "text-pink-400"
-                                  : "text-gray-400 hover:text-pink-400"
+                                  ? "text-pink-500"
+                                  : "text-[var(--text-secondary)] hover:text-pink-500"
                               }`}
                             >
                               ♥ {reply.likes ?? 0}
@@ -578,7 +559,7 @@ function Comments({ postId, comments }: CommentsProps) {
                               canEditReply(reply) && (
                                 <button
                                   onClick={() => handleEditReply(reply)}
-                                  className="text-xs text-violet-400 hover:text-violet-300"
+                                  className="text-xs text-violet-500 hover:text-violet-400"
                                 >
                                   Edit
                                 </button>
@@ -592,7 +573,7 @@ function Comments({ postId, comments }: CommentsProps) {
                                     replyId: reply.id,
                                   })
                                 }
-                                className="text-xs text-red-400 hover:text-red-300"
+                                className="text-xs text-red-500 hover:text-red-400"
                               >
                                 Delete
                               </button>
@@ -609,12 +590,12 @@ function Comments({ postId, comments }: CommentsProps) {
             {/* Delete Comment Confirmation */}
             {showDeleteConfirmation === comment.id && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-                  <h2 className="text-lg font-semibold text-white">
+                <div className={modalClass}>
+                  <h2 className="text-lg font-semibold">
                     Delete this comment?
                   </h2>
 
-                  <p className="mt-3 text-sm text-gray-400">
+                  <p className="mt-3 text-sm text-[var(--text-secondary)]">
                     Are you sure you want to delete this comment?
                     This action cannot be undone.
                   </p>
@@ -622,7 +603,7 @@ function Comments({ postId, comments }: CommentsProps) {
                   <div className="mt-6 flex justify-end gap-3">
                     <button
                       onClick={() => setShowDeleteConfirmation(null)}
-                      className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-slate-800"
+                      className="rounded-lg px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
                     >
                       Cancel
                     </button>
@@ -641,12 +622,12 @@ function Comments({ postId, comments }: CommentsProps) {
             {/* Delete Reply Confirmation */}
             {showDeleteReplyConfirmation?.commentId === comment.id && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-                  <h2 className="text-lg font-semibold text-white">
+                <div className={modalClass}>
+                  <h2 className="text-lg font-semibold">
                     Delete this reply?
                   </h2>
 
-                  <p className="mt-3 text-sm text-gray-400">
+                  <p className="mt-3 text-sm text-[var(--text-secondary)]">
                     Are you sure you want to delete this reply?
                     This action cannot be undone.
                   </p>
@@ -654,7 +635,7 @@ function Comments({ postId, comments }: CommentsProps) {
                   <div className="mt-6 flex justify-end gap-3">
                     <button
                       onClick={() => setShowDeleteReplyConfirmation(null)}
-                      className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-slate-800"
+                      className="rounded-lg px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
                     >
                       Cancel
                     </button>

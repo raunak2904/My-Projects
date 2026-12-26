@@ -1,39 +1,203 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
-:root {
-  font-family: Inter, Arial, sans-serif;
-  color: #f5f5fa;
-  background: #0b0d17;
-  scroll-behavior: smooth;
+/* ========================================
+   KIZUNA DESIGN SYSTEM
+======================================== */
 
+:root {
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  scroll-behavior: smooth;
+
+  /* Typography */
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-heading: "Balmoral", cursive;
+
+  /* Default: Dark Theme */
+  color-scheme: dark;
 
   --bg-primary: #0b0d17;
   --bg-secondary: #131627;
   --bg-card: #191d31;
+  --bg-hover: #222740;
+
   --accent: #8b5cf6;
   --accent-hover: #a78bfa;
+
   --text-primary: #f5f5fa;
   --text-secondary: #a1a1b5;
+
   --border: #292d42;
 }
+
+/* ========================================
+   LIGHT THEME
+======================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-hover: #e9eaf3;
+
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+
+  --text-primary: #172033;
+  --text-secondary: #64748b;
+
+  --border: #e2e8f0;
+}
+
+/* ========================================
+   DARK THEME
+======================================== */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-primary: #0b0d17;
+  --bg-secondary: #131627;
+  --bg-card: #191d31;
+  --bg-hover: #222740;
+
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+
+  --text-primary: #f5f5fa;
+  --text-secondary: #a1a1b5;
+
+  --border: #292d42;
+}
+
+/* ========================================
+   GLOBAL STYLES
+======================================== */
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
 
 body {
   min-width: 320px;
   min-height: 100vh;
+  margin: 0;
+
+  font-family: var(--font-body);
+
   background: var(--bg-primary);
   color: var(--text-primary);
+
+  transition:
+    background-color 250ms ease,
+    color 250ms ease;
 }
+
+/* Form Elements */
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
+}
+
+/* Theme Transitions */
+
+body,
+nav,
+header,
+main,
+section,
+article,
+aside,
+footer,
+div {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+/* Selection */
+
+::selection {
+  background: var(--accent);
+  color: white;
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Watch Party Room — Light Theme */
+:root[data-theme="light"] .watch-party-room .bg-slate-900 {
+  background-color: var(--bg-secondary) !important;
+}
+
+:root[data-theme="light"] .watch-party-room .bg-slate-800 {
+  background-color: var(--bg-card) !important;
+}
+
+:root[data-theme="light"] .watch-party-room .border-slate-800,
+:root[data-theme="light"] .watch-party-room .border-slate-700 {
+  border-color: var(--border) !important;
+}
+
+/* Preserve white text on violet and black backgrounds */
+:root[data-theme="light"]
+  .watch-party-room
+  .text-white:not(.bg-violet-600):not(.bg-violet-600 *):not(.bg-black):not(.bg-black *) {
+  color: var(--text-primary) !important;
+}
+
+:root[data-theme="light"] .watch-party-room .text-gray-200,
+:root[data-theme="light"] .watch-party-room .text-gray-300,
+:root[data-theme="light"] .watch-party-room .text-gray-400 {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme="light"] .watch-party-room .text-gray-500 {
+  color: #73738a !important;
+}
+
+:root[data-theme="light"] .watch-party-room .hover\:bg-slate-800:hover {
+  background-color: #e9e7f2 !important;
+}
+
+:root[data-theme="light"] .watch-party-room .hover\:text-white:hover {
+  color: var(--text-primary) !important;
+}
+
+/* Keep incoming chat messages readable */
+:root[data-theme="light"] .watch-party-room .bg-slate-800 .text-white {
+  color: var(--text-primary) !important;
 }

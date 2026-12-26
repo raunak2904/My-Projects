@@ -15,7 +15,6 @@ type LoggedInUser = {
   profileImage?: string;
 };
 
-// Get logged-in user from either storage
 function getLoggedInUser(): LoggedInUser | null {
   try {
     const savedUser =
@@ -40,7 +39,6 @@ function CreatePost() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [uploaderKey, setUploaderKey] = useState(0);
 
-  // Receive selected media and actual files from MediaUploader
   const handleMediaChange = useCallback(
     (updatedMedia: PostMedia[], selectedFiles: File[]) => {
       setMedia(updatedMedia);
@@ -77,7 +75,6 @@ function CreatePost() {
         return;
       }
 
-      // Save every selected file in IndexedDB
       const storedMedia: PostMedia[] = [];
 
       for (let index = 0; index < media.length; index++) {
@@ -97,7 +94,6 @@ function CreatePost() {
         });
       }
 
-      // Create the complete post
       const newPost: Post = {
         id: crypto.randomUUID(),
 
@@ -121,7 +117,6 @@ function CreatePost() {
 
       window.dispatchEvent(new Event("kizunaPostsUpdated"));
 
-      // Reset the form after successful publishing
       setPostText("");
       setHashtags([]);
       setMedia([]);
@@ -131,7 +126,6 @@ function CreatePost() {
     } catch (publishError) {
       console.error("Unable to publish post:", publishError);
 
-      // Clean up files if publishing fails
       await Promise.allSettled(
         savedMediaIds.map((id) => deleteMediaFile(id))
       );
@@ -143,8 +137,18 @@ function CreatePost() {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <h2 className="mb-4 text-lg font-semibold text-white">
+    <section
+      className="rounded-2xl border p-5 transition-colors duration-300"
+      style={{
+        backgroundColor: "var(--bg-card)",
+        borderColor: "var(--border)",
+        color: "var(--text-primary)",
+      }}
+    >
+      <h2
+        className="mb-4 text-lg font-semibold"
+        style={{ color: "var(--text-primary)" }}
+      >
         Create a Post
       </h2>
 
@@ -164,14 +168,17 @@ function CreatePost() {
 
       {/* Error Message */}
       {error && (
-        <p className="mt-3 whitespace-pre-line text-sm text-red-400">
+        <p className="mt-3 whitespace-pre-line text-sm text-red-500">
           {error}
         </p>
       )}
 
       {/* Publish Button */}
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-400">
+      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p
+          className="text-sm"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Share your moments with Kizuna.
         </p>
 
@@ -182,7 +189,10 @@ function CreatePost() {
             isPublishing ||
             (!postText.trim() && media.length === 0)
           }
-          className="shrink-0 rounded-xl bg-violet-600 px-6 py-2 font-medium text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-xl px-6 py-2.5 font-medium text-white transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+          style={{
+            backgroundColor: "var(--accent)",
+          }}
         >
           {isPublishing ? "Publishing..." : "Publish Post"}
         </button>

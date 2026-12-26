@@ -8,6 +8,7 @@ type ChatListProps = {
   selectedConversationId: string | null;
   unreadCounts: Record<string, number>;
   onSelectConversation: (conversation: Conversation) => void;
+  onDeleteConversation: (conversationId: string) => void;
 };
 
 function formatMessageDate(dateString: string): string {
@@ -45,6 +46,7 @@ function ChatList({
   selectedConversationId,
   unreadCounts,
   onSelectConversation,
+  onDeleteConversation,
 }: ChatListProps) {
   const getOtherUser = (conversation: Conversation) =>
     conversation.participants.find(
@@ -63,18 +65,49 @@ function ChatList({
         new Date(a.preview.lastMessageAt || 0).getTime()
     );
 
+  const handleDelete = (conversation: Conversation) => {
+    const otherUser = getOtherUser(conversation);
+
+    const confirmed = window.confirm(
+      `Delete your conversation with ${otherUser}? This will only remove it from your inbox and hide its messages for you.`
+    );
+
+    if (confirmed) {
+      onDeleteConversation(conversation.id);
+    }
+  };
+
   return (
-    <aside className="flex h-full flex-col border-r border-white/10 bg-slate-950/70">
-      <div className="border-b border-white/10 p-5">
+    <aside
+      className="flex h-full flex-col border-r"
+      style={{
+        backgroundColor: "var(--bg-secondary)",
+        borderColor: "var(--border)",
+        color: "var(--text-primary)",
+      }}
+    >
+      {/* Inbox Heading */}
+      <div
+        className="border-b p-5"
+        style={{ borderColor: "var(--border)" }}
+      >
         <h2 className="text-xl font-bold">Messages</h2>
-        <p className="mt-1 text-sm text-slate-400">
+
+        <p
+          className="mt-1 text-sm"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Your conversations
         </p>
       </div>
 
+      {/* Conversation List */}
       <div className="flex-1 overflow-y-auto">
         {sortedConversations.length === 0 ? (
-          <div className="p-6 text-center text-sm text-slate-400">
+          <div
+            className="p-6 text-center text-sm"
+            style={{ color: "var(--text-secondary)" }}
+          >
             No conversations yet.
           </div>
         ) : (
@@ -86,62 +119,102 @@ function ChatList({
             const hasUnread = unreadCount > 0;
 
             return (
-              <button
+              <div
                 key={conversation.id}
-                type="button"
-                onClick={() => onSelectConversation(conversation)}
-                className={`w-full border-b border-white/5 p-4 text-left transition hover:bg-white/5 ${
-                  isSelected ? "bg-indigo-500/15" : ""
-                }`}
+                className="group flex items-center border-b transition hover:bg-pink-500/5"
+                style={{
+                  borderColor: "var(--border)",
+                  backgroundColor: isSelected
+                    ? "color-mix(in srgb, var(--accent) 12%, var(--bg-card))"
+                    : "transparent",
+                }}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-indigo-500 to-purple-600 font-bold text-white">
-                    {otherUser.charAt(0).toUpperCase()}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p
-                        className={`truncate ${
-                          hasUnread
-                            ? "font-bold text-white"
-                            : "font-semibold text-slate-200"
-                        }`}
-                      >
-                        {otherUser}
-                      </p>
-
-                      <span
-                        className={`shrink-0 text-xs ${
-                          hasUnread
-                            ? "font-medium text-indigo-400"
-                            : "text-slate-500"
-                        }`}
-                      >
-                        {formatMessageDate(preview.lastMessageAt)}
-                      </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectConversation(conversation)}
+                  className="min-w-0 flex-1 p-4 text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    {/* Avatar */}
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
+                      {otherUser.charAt(0).toUpperCase()}
                     </div>
 
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <p
-                        className={`truncate text-sm ${
-                          hasUnread
-                            ? "font-semibold text-slate-200"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {preview.lastMessage || "Start chatting"}
-                      </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={`truncate ${
+                            hasUnread
+                              ? "font-bold"
+                              : "font-semibold"
+                          }`}
+                        >
+                          {otherUser}
+                        </p>
 
-                      {hasUnread && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500 px-1.5 text-xs font-bold text-white">
-                          {unreadCount > 99 ? "99+" : unreadCount}
+                        <span
+                          className={`shrink-0 text-xs ${
+                            hasUnread
+                              ? "font-semibold text-pink-500"
+                              : ""
+                          }`}
+                          style={
+                            hasUnread
+                              ? undefined
+                              : { color: "var(--text-secondary)" }
+                          }
+                        >
+                          {formatMessageDate(preview.lastMessageAt)}
                         </span>
-                      )}
+                      </div>
+
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <p
+                          className="truncate text-sm"
+                          style={{
+                            color: hasUnread
+                              ? "var(--text-primary)"
+                              : "var(--text-secondary)",
+                            fontWeight: hasUnread ? 600 : 400,
+                          }}
+                        >
+                          {preview.lastMessage || "Start chatting"}
+                        </p>
+
+                        {hasUnread && (
+                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-pink-500 px-1.5 text-xs font-bold text-white">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </button>
+                </button>
+
+                {/* Delete Conversation */}
+                <button
+                  type="button"
+                  title="Delete conversation"
+                  aria-label={`Delete conversation with ${otherUser}`}
+                  onClick={() => handleDelete(conversation)}
+                  className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    className="h-5 w-5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 11v5m4-5v5"
+                    />
+                  </svg>
+                </button>
+              </div>
             );
           })
         )}

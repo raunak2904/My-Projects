@@ -81,30 +81,66 @@ function Signup() {
     }
   };
 
+  const inputStyle =
+    "w-full rounded-xl border px-4 py-3 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 placeholder:text-gray-500";
+
+  const inputTheme: React.CSSProperties = {
+    backgroundColor: "var(--bg-secondary)",
+    borderColor: "var(--border)",
+    color: "var(--text-primary)",
+  };
+
+  const labelTheme: React.CSSProperties = {
+    color: "var(--text-secondary)",
+  };
+
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
+    <main
+      className="flex min-h-screen items-center justify-center px-6 py-16"
+      style={{
+        backgroundColor: "var(--bg-primary)",
+        color: "var(--text-primary)",
+      }}
+    >
       <div className="w-full max-w-lg">
+
         {/* Branding */}
         <div className="mb-10 text-center">
-          <Link to="/" className="text-4xl font-bold text-violet-400">
+          <Link
+            to="/"
+            className="text-4xl font-bold tracking-tight text-violet-500 transition hover:text-violet-400"
+          >
             Kizuna
           </Link>
 
-          <h1 className="mt-6 text-3xl font-bold text-white">
+          <h1 className="mt-6 text-3xl font-bold">
             Create your account
           </h1>
 
-          <p className="mt-3 text-gray-400">
+          <p
+            className="mt-3"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Join Kizuna and start building meaningful connections.
           </p>
         </div>
 
         {/* Signup Card */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl md:p-9">
+        <div
+          className="rounded-2xl border p-7 shadow-xl md:p-9"
+          style={{
+            backgroundColor: "var(--bg-card)",
+            borderColor: "var(--border)",
+          }}
+        >
           <form onSubmit={handleSubmit}>
+
             {/* Full Name */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelTheme}
+              >
                 Full name
               </label>
 
@@ -115,13 +151,17 @@ function Signup() {
                 onChange={handleChange}
                 placeholder="Enter your full name"
                 required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-gray-500 focus:border-violet-500"
+                className={inputStyle}
+                style={inputTheme}
               />
             </div>
 
             {/* Username */}
             <div className="mt-5">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelTheme}
+              >
                 Username
               </label>
 
@@ -132,13 +172,17 @@ function Signup() {
                 onChange={handleChange}
                 placeholder="Choose a username"
                 required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-gray-500 focus:border-violet-500"
+                className={inputStyle}
+                style={inputTheme}
               />
             </div>
 
             {/* Email */}
             <div className="mt-5">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelTheme}
+              >
                 Email address
               </label>
 
@@ -149,13 +193,17 @@ function Signup() {
                 onChange={handleChange}
                 placeholder="you@example.com"
                 required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-gray-500 focus:border-violet-500"
+                className={inputStyle}
+                style={inputTheme}
               />
             </div>
 
             {/* Password */}
             <div className="mt-5">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelTheme}
+              >
                 Password
               </label>
 
@@ -167,26 +215,34 @@ function Signup() {
                   onChange={handleChange}
                   placeholder="Create a password"
                   required
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 pr-16 text-white outline-none transition placeholder:text-gray-500 focus:border-violet-500"
+                  className={`${inputStyle} pr-16`}
+                  style={inputTheme}
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 hover:text-white"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm transition hover:text-violet-500"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p
+                className="mt-2 text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Use at least 8 characters.
               </p>
             </div>
 
             {/* Confirm Password */}
             <div className="mt-5">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelTheme}
+              >
                 Confirm password
               </label>
 
@@ -198,7 +254,8 @@ function Signup() {
                   onChange={handleChange}
                   placeholder="Enter your password again"
                   required
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 pr-16 text-white outline-none transition placeholder:text-gray-500 focus:border-violet-500"
+                  className={`${inputStyle} pr-16`}
+                  style={inputTheme}
                 />
 
                 <button
@@ -206,7 +263,8 @@ function Signup() {
                   onClick={() =>
                     setShowConfirmPassword(!showConfirmPassword)
                   }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 hover:text-white"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm transition hover:text-violet-500"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   {showConfirmPassword ? "Hide" : "Show"}
                 </button>
@@ -225,14 +283,21 @@ function Signup() {
 
               <label
                 htmlFor="terms"
-                className="text-sm leading-relaxed text-gray-400"
+                className="text-sm leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
               >
                 I agree to Kizuna's{" "}
-                <a href="#" className="text-violet-400 hover:text-violet-300">
+                <a
+                  href="#"
+                  className="text-violet-500 transition hover:text-violet-400"
+                >
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a href="#" className="text-violet-400 hover:text-violet-300">
+                <a
+                  href="#"
+                  className="text-violet-500 transition hover:text-violet-400"
+                >
                   Privacy Policy
                 </a>.
               </label>
@@ -240,7 +305,7 @@ function Signup() {
 
             {/* Error */}
             {error && (
-              <p className="mt-5 rounded-lg border border-violet-500/30 bg-violet-500/10 p-3 text-sm text-violet-300">
+              <p className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
                 {error}
               </p>
             )}
@@ -249,18 +314,21 @@ function Signup() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-7 w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 hover:shadow-lg hover:shadow-violet-500/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Creating account..." : "Create account"}
             </button>
           </form>
 
           {/* Login Link */}
-          <p className="mt-8 text-center text-sm text-gray-400">
+          <p
+            className="mt-8 text-center text-sm"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Already have an account?{" "}
             <Link
               to="/login"
-              className="font-semibold text-violet-400 transition hover:text-violet-300"
+              className="font-semibold text-violet-500 transition hover:text-violet-400"
             >
               Log in
             </Link>

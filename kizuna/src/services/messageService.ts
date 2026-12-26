@@ -151,6 +151,75 @@ function updateConversationPreview(conversationId: string): void {
   );
 }
 
+export function deleteConversationForMe(
+  conversationId: string,
+  username: string
+): void {
+  const conversations = getConversations();
+
+  const updatedConversations = conversations.map((conversation) => {
+    if (conversation.id !== conversationId) return conversation;
+
+    const alreadyHidden = conversation.hiddenFor?.some(
+      (user) => user.toLowerCase() === username.toLowerCase()
+    );
+
+    if (alreadyHidden) return conversation;
+
+    return {
+      ...conversation,
+      hiddenFor: [...(conversation.hiddenFor || []), username],
+    };
+  });
+
+  localStorage.setItem(
+    CONVERSATIONS_KEY,
+    JSON.stringify(updatedConversations)
+  );
+
+  const messages = readMessages();
+
+  const updatedMessages = messages.map((message) => {
+    if (message.conversationId !== conversationId) return message;
+
+    const alreadyDeleted = message.deletedFor?.some(
+      (user) => user.toLowerCase() === username.toLowerCase()
+    );
+
+    if (alreadyDeleted) return message;
+
+    return {
+      ...message,
+      deletedFor: [...(message.deletedFor || []), username],
+    };
+  });
+
+  localStorage.setItem(MESSAGES_KEY, JSON.stringify(updatedMessages));
+}
+
+export function restoreConversationForMe(
+  conversationId: string,
+  username: string
+): void {
+  const conversations = getConversations();
+
+  const updatedConversations = conversations.map((conversation) => {
+    if (conversation.id !== conversationId) return conversation;
+
+    return {
+      ...conversation,
+      hiddenFor: (conversation.hiddenFor || []).filter(
+        (user) => user.toLowerCase() !== username.toLowerCase()
+      ),
+    };
+  });
+
+  localStorage.setItem(
+    CONVERSATIONS_KEY,
+    JSON.stringify(updatedConversations)
+  );
+}
+
 export function editMessage(
   messageId: string,
   senderUsername: string,
@@ -185,7 +254,7 @@ export function editMessage(
     ...message,
     text: trimmedText,
     isEdited: true,
-    };
+  };
 
   messages[messageIndex] = updatedMessage;
 

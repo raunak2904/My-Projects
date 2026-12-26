@@ -1,4 +1,6 @@
+
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import type { PostMedia } from "../types/post";
 import { getMediaUrl } from "../services/mediaStorage";
 
@@ -15,7 +17,6 @@ type SelectedMedia = {
   file: File;
 };
 
-// Stable empty array: does not get recreated on every render.
 const EMPTY_MEDIA: PostMedia[] = [];
 
 const MAX_IMAGES = 10;
@@ -54,15 +55,12 @@ function MediaUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef<Map<string, string>>(new Map());
 
-  // Keep the latest props available without making effects
-  // depend on callback or array identities.
   const existingMediaRef = useRef(existingMedia);
   const onMediaChangeRef = useRef(onMediaChange);
 
   existingMediaRef.current = existingMedia;
   onMediaChangeRef.current = onMediaChange;
 
-  // Compare actual media data instead of array identity.
   const existingMediaKey = JSON.stringify(
     existingMedia.map((item) => ({
       id: item.id,
@@ -72,7 +70,6 @@ function MediaUploader({
     }))
   );
 
-  // Remove media marked for deletion.
   const visibleExistingMedia = existingMedia.filter(
     (item) => !removedMediaIds.includes(item.id)
   );
@@ -88,7 +85,7 @@ function MediaUploader({
     visibleExistingMedia.filter((item) => item.type === "video").length +
     newMedia.filter((item) => item.type === "video").length;
 
-  // Load existing IndexedDB media for previews.
+  // Load existing IndexedDB media previews.
   useEffect(() => {
     let cancelled = false;
 
@@ -104,7 +101,6 @@ function MediaUploader({
         for (const item of mediaItems) {
           if (item.url.startsWith("indexeddb:")) {
             const mediaId = item.url.replace("indexeddb:", "");
-
             const url = await getMediaUrl(mediaId);
 
             if (url) {
@@ -165,7 +161,7 @@ function MediaUploader({
     };
   }, [existingMediaKey]);
 
-  // Send updated media and actual files to the parent.
+  // Synchronize updated media with the parent.
   useEffect(() => {
     const currentExistingMedia = existingMediaRef.current;
 
@@ -186,7 +182,7 @@ function MediaUploader({
     onMediaChangeRef.current(updatedMedia, selectedFiles);
   }, [newMedia, removedMediaIds, existingMediaKey]);
 
-  // Clean up preview URLs when the component unmounts.
+  // Clean up preview URLs on unmount.
   useEffect(() => {
     return () => {
       previewUrlsRef.current.forEach((url) => {
@@ -197,10 +193,7 @@ function MediaUploader({
     };
   }, []);
 
-  // Select new photos or videos.
-  function handleFileSelect(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
+  function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
 
     const acceptedFiles: SelectedMedia[] = [];
@@ -263,14 +256,12 @@ function MediaUploader({
     event.target.value = "";
   }
 
-  // Remove an existing photo or video.
   function removeExistingMedia(id: string) {
     setRemovedMediaIds((previous) =>
       previous.includes(id) ? previous : [...previous, id]
     );
   }
 
-  // Remove a newly selected photo or video.
   function removeNewMedia(id: string) {
     const url = previewUrlsRef.current.get(id);
 
@@ -290,7 +281,10 @@ function MediaUploader({
 
   return (
     <div className="mt-4">
-      <h3 className="mb-3 font-medium text-white">
+      <h3
+        className="mb-3 font-medium"
+        style={{ color: "var(--text-primary)" }}
+      >
         Photos & Videos
       </h3>
 
@@ -311,7 +305,8 @@ function MediaUploader({
           return (
             <div
               key={item.id}
-              className="relative overflow-hidden rounded-xl border border-slate-700"
+              className="relative overflow-hidden rounded-xl border"
+              style={{ borderColor: "var(--border)" }}
             >
               {mediaUrl ? (
                 item.type === "image" ? (
@@ -328,7 +323,13 @@ function MediaUploader({
                   />
                 )
               ) : (
-                <div className="flex h-36 items-center justify-center bg-slate-800 text-xs text-gray-400">
+                <div
+                  className="flex h-36 items-center justify-center text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-secondary)",
+                    color: "var(--text-muted)",
+                  }}
+                >
                   {loadingMedia ? "Loading media..." : "Media unavailable"}
                 </div>
               )}
@@ -384,28 +385,42 @@ function MediaUploader({
       <button
         type="button"
         onClick={openFilePicker}
-        className="mt-4 w-full rounded-xl border border-dashed border-slate-600 px-4 py-4 text-sm text-gray-300 transition hover:border-violet-500 hover:bg-slate-800"
+        className="mt-4 w-full rounded-xl border border-dashed px-4 py-4 text-sm transition hover:border-violet-500"
+        style={{
+          borderColor: "var(--border)",
+          color: "var(--text-secondary)",
+          backgroundColor: "var(--bg-secondary)",
+        }}
       >
         + Add Photos or Videos
       </button>
 
-      <p className="mt-2 text-xs text-gray-500">
+      <p
+        className="mt-2 text-xs"
+        style={{ color: "var(--text-muted)" }}
+      >
         {imageCount}/{MAX_IMAGES} photos · {videoCount}/{MAX_VIDEOS} videos
       </p>
 
-      <p className="mt-1 text-xs text-gray-500">
+      <p
+        className="mt-1 text-xs"
+        style={{ color: "var(--text-muted)" }}
+      >
         Photos: JPG, PNG, WEBP (10 MB each).
         Videos: MP4, WEBM (100 MB each).
       </p>
 
       {error && (
-        <p className="mt-2 whitespace-pre-line text-sm text-red-400">
+        <p className="mt-2 whitespace-pre-line text-sm text-red-500">
           {error}
         </p>
       )}
 
       {visibleMediaCount === 0 && (
-        <p className="mt-3 text-center text-sm text-gray-500">
+        <p
+          className="mt-3 text-center text-sm"
+          style={{ color: "var(--text-muted)" }}
+        >
           No photos or videos selected.
         </p>
       )}

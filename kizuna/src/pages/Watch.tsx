@@ -1,4 +1,3 @@
-
 import WatchParty from "../components/WatchParty";
 
 function Watch() {

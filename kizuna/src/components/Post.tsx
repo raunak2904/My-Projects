@@ -20,7 +20,6 @@ type PostProps = {
   post: PostType;
 };
 
-// Get logged-in user from either storage
 function getLoggedInUsername(): string | null {
   try {
     const savedUser =
@@ -39,7 +38,6 @@ function getLoggedInUsername(): string | null {
   }
 }
 
-// Convert post date into a relative timestamp
 function getRelativeTime(date: string): string {
   const now = new Date();
   const postDate = new Date(date);
@@ -71,7 +69,6 @@ function getRelativeTime(date: string): string {
   });
 }
 
-// Display the exact publication date and time
 function getFormattedDateTime(date: string): string {
   const postDate = new Date(date);
 
@@ -103,7 +100,6 @@ function Post({ post }: PostProps) {
     Record<string, string>
   >({});
 
-  // Current carousel position
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -112,12 +108,10 @@ function Post({ post }: PostProps) {
   const mediaCount = media.length;
   const currentMedia = media[currentMediaIndex];
 
-  // Reset carousel when the post or media count changes
   useEffect(() => {
     setCurrentMediaIndex(0);
   }, [post.id, mediaCount]);
 
-  // Close menu when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -135,18 +129,15 @@ function Post({ post }: PostProps) {
     };
   }, []);
 
-  // Get the currently logged-in user's username
   const [currentUsername] = useState(getLoggedInUsername);
 
-  // Check post ownership
   const isAuthor = currentUsername === post.author.username;
 
-  // Check whether the current user has liked this post
   const isLiked = (post.likedBy ?? []).includes(
     currentUsername ?? ""
   );
 
-  // Resolve IndexedDB media references into displayable URLs
+  // Resolve IndexedDB media references.
   useEffect(() => {
     let cancelled = false;
     const createdUrls: string[] = [];
@@ -192,7 +183,6 @@ function Post({ post }: PostProps) {
     };
   }, [post.media]);
 
-  // Handle Like and Unlike
   function handleLike() {
     if (!currentUsername) {
       setError("Please log in to like posts.");
@@ -205,7 +195,6 @@ function Post({ post }: PostProps) {
     setError("");
   }
 
-  // Calculate the 20-minute editing deadline
   const canEdit = (() => {
     const elapsedTime =
       Date.now() - new Date(post.createdAt).getTime();
@@ -213,15 +202,11 @@ function Post({ post }: PostProps) {
     return elapsedTime >= 0 && elapsedTime <= 20 * 60 * 1000;
   })();
 
-  // Open the edit interface
   function handleEdit() {
     const elapsedTime =
       Date.now() - new Date(post.createdAt).getTime();
 
-    if (
-      elapsedTime < 0 ||
-      elapsedTime > 20 * 60 * 1000
-    ) {
+    if (elapsedTime < 0 || elapsedTime > 20 * 60 * 1000) {
       setShowMenu(false);
       setError("The 20-minute editing period has expired.");
       return;
@@ -232,7 +217,6 @@ function Post({ post }: PostProps) {
     setError("");
   }
 
-  // Save the edited post, including media and hashtags
   async function handleSaveEdit(updatedPost: {
     content: string;
     media: PostType["media"];
@@ -244,10 +228,7 @@ function Post({ post }: PostProps) {
     const elapsedTime =
       Date.now() - new Date(post.createdAt).getTime();
 
-    if (
-      elapsedTime < 0 ||
-      elapsedTime > 20 * 60 * 1000
-    ) {
+    if (elapsedTime < 0 || elapsedTime > 20 * 60 * 1000) {
       setError("The 20-minute editing period has expired.");
       setIsEditing(false);
       return;
@@ -278,7 +259,6 @@ function Post({ post }: PostProps) {
         );
       }
 
-      // Save newly selected files in IndexedDB
       for (let index = 0; index < newlyAddedMedia.length; index++) {
         const mediaItem = newlyAddedMedia[index];
         const file = updatedPost.files[index];
@@ -291,7 +271,6 @@ function Post({ post }: PostProps) {
         savedMediaIds.push(mediaItem.id);
       }
 
-      // Replace temporary preview URLs with permanent IndexedDB references
       const persistentMedia = updatedPost.media.map((item) => {
         if (originalMediaIds.has(item.id)) {
           return item;
@@ -303,14 +282,12 @@ function Post({ post }: PostProps) {
         };
       });
 
-      // Save updated post information
       updatePost(post.id, {
         content: updatedPost.content,
         media: persistentMedia,
         hashtags: updatedPost.hashtags,
       });
 
-      // Delete files that were removed from the post
       const remainingMediaIds = new Set(
         persistentMedia.map((item) => item.id)
       );
@@ -333,7 +310,6 @@ function Post({ post }: PostProps) {
       setIsEditing(false);
       setError("");
     } catch (saveError) {
-      // Remove newly saved files if the update fails
       await Promise.allSettled(
         savedMediaIds.map((id) => deleteMediaFile(id))
       );
@@ -350,7 +326,6 @@ function Post({ post }: PostProps) {
     }
   }
 
-  // Delete the post and its IndexedDB media
   async function handleDelete() {
     deletePost(post.id);
 
@@ -368,21 +343,18 @@ function Post({ post }: PostProps) {
     );
   }
 
-  // Navigate to the previous media item without wrapping around
   function showPreviousMedia() {
     setCurrentMediaIndex((previousIndex) =>
       Math.max(0, previousIndex - 1)
     );
   }
 
-  // Navigate to the next media item without wrapping around
   function showNextMedia() {
     setCurrentMediaIndex((previousIndex) =>
       Math.min(mediaCount - 1, previousIndex + 1)
     );
   }
 
-  // Resolve the current media URL
   const isIndexedDBMedia =
     currentMedia?.url.startsWith("indexeddb:") ?? false;
 
@@ -393,11 +365,16 @@ function Post({ post }: PostProps) {
     : undefined;
 
   return (
-    <article className="relative rounded-2xl border border-slate-800 bg-slate-900 p-5">
-
+    <article
+      className="relative rounded-2xl border p-5"
+      style={{
+        backgroundColor: "var(--bg-card)",
+        borderColor: "var(--border)",
+        color: "var(--text-primary)",
+      }}
+    >
       {/* Author Information and Menu */}
       <div className="flex items-center justify-between">
-
         <div className="flex items-center gap-3">
           {post.author.profileImage ? (
             <img
@@ -412,34 +389,46 @@ function Post({ post }: PostProps) {
           )}
 
           <div>
-            <h3 className="font-semibold text-white">
+            <h3
+              className="font-semibold"
+              style={{ color: "var(--text-primary)" }}
+            >
               {post.author.fullName}
             </h3>
 
-            <p className="text-sm text-gray-400">
+            <p
+              className="text-sm"
+              style={{ color: "var(--text-muted)" }}
+            >
               @{post.author.username}
             </p>
           </div>
         </div>
 
-        {/* Three-dot Menu - Only Visible to Post Owner */}
         {isAuthor && (
           <div ref={menuRef} className="relative">
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="rounded-lg px-3 py-1 text-xl text-gray-400 transition hover:bg-slate-800 hover:text-white"
+              className="rounded-lg px-3 py-1 text-xl transition hover:bg-violet-500/10"
+              style={{ color: "var(--text-secondary)" }}
               aria-label="Post options"
             >
               ⋯
             </button>
 
             {showMenu && (
-              <div className="absolute right-0 top-10 z-20 w-44 rounded-xl border border-slate-700 bg-slate-800 p-2 shadow-xl">
-
+              <div
+                className="absolute right-0 top-10 z-20 w-44 rounded-xl border p-2 shadow-xl"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--border)",
+                }}
+              >
                 {canEdit && (
                   <button
                     onClick={handleEdit}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-white transition hover:bg-slate-700"
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-violet-500/10"
+                    style={{ color: "var(--text-primary)" }}
                   >
                     ✏️ Edit Post
                   </button>
@@ -450,7 +439,7 @@ function Post({ post }: PostProps) {
                     setShowMenu(false);
                     setShowDeleteConfirmation(true);
                   }}
-                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-slate-700"
+                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-500 transition hover:bg-red-500/10"
                 >
                   🗑️ Delete Post
                 </button>
@@ -473,13 +462,11 @@ function Post({ post }: PostProps) {
           />
 
           {error && (
-            <p className="mt-2 text-sm text-red-400">
-              {error}
-            </p>
+            <p className="mt-2 text-sm text-red-500">{error}</p>
           )}
 
           {isSaving && (
-            <p className="mt-2 text-sm text-violet-400">
+            <p className="mt-2 text-sm text-violet-500">
               Saving your post...
             </p>
           )}
@@ -488,7 +475,10 @@ function Post({ post }: PostProps) {
         <>
           {/* Post Caption */}
           {post.content && (
-            <p className="mt-4 whitespace-pre-wrap leading-relaxed text-gray-200">
+            <p
+              className="mt-4 whitespace-pre-wrap leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {post.content}
             </p>
           )}
@@ -499,7 +489,7 @@ function Post({ post }: PostProps) {
               {post.hashtags.map((hashtag) => (
                 <span
                   key={hashtag}
-                  className="text-sm text-violet-400"
+                  className="text-sm text-violet-600 dark:text-violet-400"
                 >
                   #{hashtag}
                 </span>
@@ -510,10 +500,7 @@ function Post({ post }: PostProps) {
           {/* Post Media Carousel */}
           {mediaCount > 0 && currentMedia && (
             <div className="mt-4">
-
-              {/* Current Image or Video */}
               <div className="relative flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-black">
-
                 {currentMediaUrl ? (
                   currentMedia.type === "image" ? (
                     <img
@@ -536,7 +523,6 @@ function Post({ post }: PostProps) {
                   </div>
                 )}
 
-                {/* Previous Arrow: Show only after the first media */}
                 {mediaCount > 1 && currentMediaIndex > 0 && (
                   <button
                     onClick={showPreviousMedia}
@@ -547,7 +533,6 @@ function Post({ post }: PostProps) {
                   </button>
                 )}
 
-                {/* Next Arrow: Hide on the last media */}
                 {mediaCount > 1 &&
                   currentMediaIndex < mediaCount - 1 && (
                     <button
@@ -559,7 +544,6 @@ function Post({ post }: PostProps) {
                     </button>
                   )}
 
-                {/* Current Position */}
                 {mediaCount > 1 && (
                   <div className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
                     {currentMediaIndex + 1}/{mediaCount}
@@ -567,7 +551,6 @@ function Post({ post }: PostProps) {
                 )}
               </div>
 
-              {/* Carousel Position Dots */}
               {mediaCount > 1 && (
                 <div className="mt-3 flex justify-center gap-2">
                   {media.map((item, index) => (
@@ -580,8 +563,8 @@ function Post({ post }: PostProps) {
                       }
                       className={`h-2 w-2 rounded-full transition-all ${
                         currentMediaIndex === index
-                          ? "scale-110 bg-white"
-                          : "bg-gray-600 hover:bg-gray-400"
+                          ? "scale-110 bg-violet-500"
+                          : "bg-gray-400 hover:bg-gray-500 dark:bg-gray-600 dark:hover:bg-gray-400"
                       }`}
                     />
                   ))}
@@ -593,49 +576,52 @@ function Post({ post }: PostProps) {
       )}
 
       {/* Post Date and Edited Label */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+      <div
+        className="mt-4 flex flex-wrap items-center gap-2 text-xs"
+        style={{ color: "var(--text-muted)" }}
+      >
         <span title={getFormattedDateTime(post.createdAt)}>
           {getRelativeTime(post.createdAt)}
         </span>
 
         <span>·</span>
 
-        <span>
-          {getFormattedDateTime(post.createdAt)}
-        </span>
+        <span>{getFormattedDateTime(post.createdAt)}</span>
 
         {post.editedAt && (
-          <span className="text-violet-400">
-            · Edited
-          </span>
+          <span className="text-violet-500">· Edited</span>
         )}
       </div>
 
       {/* Error Message */}
       {!isEditing && error && (
-        <p className="mt-2 text-sm text-red-400">
-          {error}
-        </p>
+        <p className="mt-2 text-sm text-red-500">{error}</p>
       )}
 
       {/* Post Actions */}
-      <div className="mt-4 flex gap-6 border-t border-slate-800 pt-4 text-sm">
-
+      <div
+        className="mt-4 flex gap-6 border-t pt-4 text-sm"
+        style={{ borderColor: "var(--border)" }}
+      >
         <button
           onClick={handleLike}
           className={`transition ${
             isLiked
               ? "font-medium text-pink-500"
-              : "text-gray-400 hover:text-pink-500"
+              : "hover:text-pink-500"
           }`}
+          style={
+            isLiked
+              ? undefined
+              : { color: "var(--text-secondary)" }
+          }
         >
           {isLiked ? "♥" : "♡"} {post.likes} Likes
         </button>
 
-        <span className="text-gray-400">
+        <span style={{ color: "var(--text-secondary)" }}>
           💬 {post.commentList?.length ?? 0} Comments
         </span>
-
       </div>
 
       {/* Comments Section */}
@@ -647,14 +633,24 @@ function Post({ post }: PostProps) {
       {/* Delete Confirmation Dialog */}
       {showDeleteConfirmation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-
-            <h2 className="text-lg font-semibold text-white">
+          <div
+            className="w-full max-w-sm rounded-2xl border p-6 shadow-2xl"
+            style={{
+              backgroundColor: "var(--bg-card)",
+              borderColor: "var(--border)",
+            }}
+          >
+            <h2
+              className="text-lg font-semibold"
+              style={{ color: "var(--text-primary)" }}
+            >
               Delete this post?
             </h2>
 
-            <p className="mt-3 text-sm leading-relaxed text-gray-400">
+            <p
+              className="mt-3 text-sm leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
               Are you sure you want to delete this post?
               This action cannot be undone.
             </p>
@@ -662,7 +658,8 @@ function Post({ post }: PostProps) {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setShowDeleteConfirmation(false)}
-                className="rounded-lg px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800"
+                className="rounded-lg px-4 py-2 text-sm transition hover:bg-violet-500/10"
+                style={{ color: "var(--text-secondary)" }}
               >
                 Cancel
               </button>

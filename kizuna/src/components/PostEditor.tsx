@@ -1,3 +1,4 @@
+
 import { useCallback, useState } from "react";
 import type { Post, PostMedia } from "../types/post";
 import MediaUploader from "./MediaUploader";
@@ -31,7 +32,6 @@ function PostEditor({
 
   const [files, setFiles] = useState<File[]>([]);
 
-  // Receive updated media and actual files from MediaUploader.
   const handleMediaChange = useCallback(
     (updatedMedia: PostMedia[], selectedFiles: File[]) => {
       setMedia(updatedMedia);
@@ -57,8 +57,8 @@ function PostEditor({
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
-      <h3 className="mb-4 text-lg font-semibold text-white">
+    <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
+      <h3 className="mb-4 text-lg font-semibold text-[var(--text-primary)]">
         Edit Post
       </h3>
 
@@ -81,7 +81,7 @@ function PostEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-slate-600 px-5 py-2.5 text-sm font-medium text-gray-300 transition hover:bg-slate-800"
+          className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)]"
         >
           Cancel
         </button>

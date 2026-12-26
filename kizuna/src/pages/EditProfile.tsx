@@ -39,11 +39,9 @@ function EditProfile() {
   });
 
   const [error, setError] = useState("");
-
   const [profileImage, setProfileImage] = useState(
     user?.profileImage || ""
   );
-
   const [coverImage, setCoverImage] = useState(
     user?.coverImage || ""
   );
@@ -57,7 +55,6 @@ function EditProfile() {
     });
   };
 
-  // Handle image uploads
   const handleImageChange = (
     event: React.ChangeEvent<HTMLInputElement>,
     imageType: "profile" | "cover"
@@ -127,7 +124,6 @@ function EditProfile() {
     try {
       const updatedUserData = JSON.stringify(updatedUser);
 
-      // Update the same storage used by the active login.
       if (localStorage.getItem("kizunaUser")) {
         localStorage.setItem("kizunaUser", updatedUserData);
       } else if (sessionStorage.getItem("kizunaUser")) {
@@ -137,7 +133,6 @@ function EditProfile() {
         return;
       }
 
-      // Update account profile details without deleting password data.
       const savedAccount = localStorage.getItem("kizunaAccount");
 
       if (savedAccount) {
@@ -162,17 +157,41 @@ function EditProfile() {
     }
   };
 
+  const inputStyle =
+    "w-full rounded-xl border px-4 py-3 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15";
+
+  const inputThemeStyle: React.CSSProperties = {
+    backgroundColor: "var(--bg-secondary)",
+    borderColor: "var(--border)",
+    color: "var(--text-primary)",
+  };
+
+  const labelStyle: React.CSSProperties = {
+    color: "var(--text-secondary)",
+  };
+
+  const uploadStyle: React.CSSProperties = {
+    borderColor: "var(--border)",
+    color: "var(--text-primary)",
+  };
+
   if (!user) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-6">
+      <main
+        className="flex min-h-screen items-center justify-center px-6"
+        style={{
+          backgroundColor: "var(--bg-primary)",
+          color: "var(--text-primary)",
+        }}
+      >
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold">
             Please log in first
           </h1>
 
           <Link
             to="/login"
-            className="mt-5 inline-block text-violet-400"
+            className="mt-5 inline-block text-violet-500 hover:text-violet-400"
           >
             Go to Login →
           </Link>
@@ -182,34 +201,49 @@ function EditProfile() {
   }
 
   return (
-    <main className="min-h-screen px-6 py-16">
+    <main
+      className="min-h-screen px-6 py-16"
+      style={{
+        backgroundColor: "var(--bg-primary)",
+        color: "var(--text-primary)",
+      }}
+    >
       <div className="mx-auto max-w-2xl">
-
         {/* Heading */}
         <div className="mb-10">
           <Link
             to="/profile"
-            className="text-sm text-violet-400 hover:text-violet-300"
+            className="text-sm text-violet-500 transition hover:text-violet-400"
           >
             ← Back to Profile
           </Link>
 
-          <h1 className="mt-5 text-3xl font-bold text-white">
+          <h1 className="mt-5 text-3xl font-bold">
             Edit Profile
           </h1>
 
-          <p className="mt-3 text-gray-400">
+          <p
+            className="mt-3"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Tell people a little more about yourself.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-7 md:p-9">
-
+        <div
+          className="rounded-2xl border p-7 shadow-xl md:p-9"
+          style={{
+            backgroundColor: "var(--bg-card)",
+            borderColor: "var(--border)",
+          }}
+        >
           <form onSubmit={handleSubmit}>
-
             {/* Profile Picture */}
             <div>
-              <label className="mb-3 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-3 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Profile Picture
               </label>
 
@@ -227,7 +261,10 @@ function EditProfile() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <label className="cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
+                  <label
+                    className="cursor-pointer rounded-lg border px-4 py-2 text-sm transition hover:border-violet-500 hover:bg-violet-500/10"
+                    style={uploadStyle}
+                  >
                     Upload Picture
 
                     <input
@@ -244,7 +281,7 @@ function EditProfile() {
                     <button
                       type="button"
                       onClick={() => setProfileImage("")}
-                      className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
+                      className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-500 transition hover:bg-red-500/10"
                     >
                       Remove Picture
                     </button>
@@ -252,18 +289,26 @@ function EditProfile() {
                 </div>
               </div>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p
+                className="mt-2 text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Maximum image size: 2 MB.
               </p>
             </div>
 
             {/* Cover Photo */}
             <div className="mt-8">
-              <label className="mb-3 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-3 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Cover Photo
               </label>
 
-              <div className="relative h-40 overflow-hidden rounded-xl border border-slate-700 bg-linear-to-r from-violet-950 via-purple-900 to-slate-900">
+              <div className="relative h-40 overflow-hidden rounded-xl border bg-linear-to-r from-violet-950 via-purple-900 to-slate-900"
+                style={{ borderColor: "var(--border)" }}
+              >
                 {coverImage && (
                   <img
                     src={coverImage}
@@ -271,10 +316,19 @@ function EditProfile() {
                     className="h-full w-full object-cover"
                   />
                 )}
+
+                {!coverImage && (
+                  <div className="flex h-full items-center justify-center text-sm text-white/70">
+                    Your cover photo preview
+                  </div>
+                )}
               </div>
 
               <div className="mt-3 flex flex-wrap gap-3">
-                <label className="cursor-pointer rounded-lg border border-slate-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-slate-800">
+                <label
+                  className="cursor-pointer rounded-lg border px-4 py-2 text-sm transition hover:border-violet-500 hover:bg-violet-500/10"
+                  style={uploadStyle}
+                >
                   Upload Cover Photo
 
                   <input
@@ -291,21 +345,27 @@ function EditProfile() {
                   <button
                     type="button"
                     onClick={() => setCoverImage("")}
-                    className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
+                    className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-500 transition hover:bg-red-500/10"
                   >
                     Remove Cover Photo
                   </button>
                 )}
               </div>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p
+                className="mt-2 text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Maximum image size: 2 MB.
               </p>
             </div>
 
             {/* Full Name */}
             <div className="mt-8">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Full Name
               </label>
 
@@ -315,14 +375,18 @@ function EditProfile() {
                 value={formData.fullName}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-violet-500"
+                className={inputStyle}
+                style={inputThemeStyle}
                 placeholder="Your full name"
               />
             </div>
 
             {/* Username */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Username
               </label>
 
@@ -332,14 +396,18 @@ function EditProfile() {
                 value={formData.username}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-violet-500"
+                className={inputStyle}
+                style={inputThemeStyle}
                 placeholder="Your username"
               />
             </div>
 
             {/* Email */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Email Address
               </label>
 
@@ -347,17 +415,24 @@ function EditProfile() {
                 type="email"
                 value={user.email}
                 disabled
-                className="w-full cursor-not-allowed rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-gray-500"
+                className={`${inputStyle} cursor-not-allowed opacity-60`}
+                style={inputThemeStyle}
               />
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p
+                className="mt-2 text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Email cannot be changed here.
               </p>
             </div>
 
             {/* Bio */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Bio
               </label>
 
@@ -368,17 +443,24 @@ function EditProfile() {
                 rows={4}
                 maxLength={250}
                 placeholder="Tell people about yourself..."
-                className="w-full resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-violet-500"
+                className={`${inputStyle} resize-none`}
+                style={inputThemeStyle}
               />
 
-              <p className="mt-2 text-right text-xs text-gray-500">
+              <p
+                className="mt-2 text-right text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 {formData.bio.length}/250
               </p>
             </div>
 
             {/* Location */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Location
               </label>
 
@@ -388,13 +470,17 @@ function EditProfile() {
                 value={formData.location}
                 onChange={handleChange}
                 placeholder="Your city or country"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-violet-500"
+                className={inputStyle}
+                style={inputThemeStyle}
               />
             </div>
 
             {/* Interests */}
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                className="mb-2 block text-sm font-medium"
+                style={labelStyle}
+              >
                 Interests
               </label>
 
@@ -404,17 +490,21 @@ function EditProfile() {
                 value={formData.interests}
                 onChange={handleChange}
                 placeholder="Technology, Gaming, Music..."
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-violet-500"
+                className={inputStyle}
+                style={inputThemeStyle}
               />
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p
+                className="mt-2 text-xs"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Separate your interests with commas.
               </p>
             </div>
 
             {/* Error */}
             {error && (
-              <p className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+              <p className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
                 {error}
               </p>
             )}
@@ -423,19 +513,22 @@ function EditProfile() {
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="submit"
-                className="rounded-xl bg-violet-600 px-7 py-3 font-semibold text-white transition hover:bg-violet-500"
+                className="rounded-xl bg-violet-600 px-7 py-3 font-semibold text-white transition hover:bg-violet-500 hover:shadow-lg hover:shadow-violet-500/20"
               >
                 Save Changes
               </button>
 
               <Link
                 to="/profile"
-                className="rounded-xl border border-slate-700 px-7 py-3 font-semibold text-gray-300 transition hover:bg-slate-800"
+                className="rounded-xl border px-7 py-3 font-semibold transition hover:bg-violet-500/10"
+                style={{
+                  borderColor: "var(--border)",
+                  color: "var(--text-secondary)",
+                }}
               >
                 Cancel
               </Link>
             </div>
-
           </form>
         </div>
       </div>

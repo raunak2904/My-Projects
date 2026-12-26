@@ -18,4 +18,5 @@ export type Conversation = {
   lastMessage: string;
   lastMessageAt: string;
   createdAt: string;
+  hiddenFor?: string[];
 };
