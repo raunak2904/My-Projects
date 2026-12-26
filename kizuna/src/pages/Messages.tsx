@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ChatList from "../components/ChatList";
 import ChatWindow from "../components/ChatWindow";
+import MessagesSkeleton from "../components/MessagesSkeleton";
 
 import {
   getConversations,
@@ -63,6 +64,8 @@ function Messages() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [search, setSearch] = useState("");
 
+  const [isLoading, setIsLoading] = useState(true);
+
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
@@ -70,8 +73,17 @@ function Messages() {
   const [memberSearch, setMemberSearch] = useState("");
 
   useEffect(() => {
-    setConversations(getConversations());
-    setUsers(getRegisteredUsers());
+    const conversationsData = getConversations();
+    const usersData = getRegisteredUsers();
+
+    setConversations(conversationsData);
+    setUsers(usersData);
+
+    const loadingTimer = window.setTimeout(() => {
+      setIsLoading(false);
+    }, 450);
+
+    return () => window.clearTimeout(loadingTimer);
   }, []);
 
   const userConversations = useMemo(
@@ -460,6 +472,32 @@ function Messages() {
         color: "var(--text-primary)",
       }}
     >
+      <style>
+        {`
+          @keyframes messagesContentEnter {
+            from {
+              opacity: 0;
+              transform: translateY(6px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
+          .messages-content-enter {
+            animation: messagesContentEnter 450ms
+              cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .messages-content-enter {
+              animation: none;
+            }
+          }
+        `}
+      </style>
+
       <div className="mb-7">
         <span className="text-sm font-semibold uppercase tracking-[0.2em] text-pink-500">
           Stay Connected
@@ -564,14 +602,20 @@ function Messages() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <ChatList
-                conversations={userConversations}
-                currentUsername={currentUsername}
-                selectedConversationId={null}
-                unreadCounts={unreadCounts}
-                onSelectConversation={setSelectedConversation}
-                onDeleteConversation={handleDeleteConversation}
-              />
+              {isLoading ? (
+                <MessagesSkeleton />
+              ) : (
+                <div className="messages-content-enter">
+                  <ChatList
+                    conversations={userConversations}
+                    currentUsername={currentUsername}
+                    selectedConversationId={null}
+                    unreadCounts={unreadCounts}
+                    onSelectConversation={setSelectedConversation}
+                    onDeleteConversation={handleDeleteConversation}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ) : (

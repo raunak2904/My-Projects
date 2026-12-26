@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ChangeEvent } from "react";
+import type { FormEvent, ChangeEvent, MouseEvent } from "react";
 import type { Message, Conversation } from "../types/message";
 import { getMediaUrl } from "../services/mediaStorage";
 import {
@@ -10,6 +10,11 @@ import {
   demoteGroupAdmin,
   leaveGroupConversation,
 } from "../services/messageService";
+
+type TabIndicator = {
+  left: number;
+  width: number;
+};
 
 type ChatWindowProps = {
   messages: Message[];
@@ -44,6 +49,7 @@ function ChatWindow({
 }: ChatWindowProps) {
   const [messageText, setMessageText] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPlacement, setMenuPlacement] = useState<"above" | "below">("below");
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [sendingImage, setSendingImage] = useState(false);
 
@@ -61,6 +67,7 @@ function ChatWindow({
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   const isGroup = conversation?.type === "group";
   const groupName = conversation?.groupName || otherUsername;
@@ -150,6 +157,52 @@ function ChatWindow({
       }
     };
   }, [previewUrl]);
+
+  // Close an open menu when Escape is pressed.
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenMenuId(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  // Decide whether the menu should open above or below its trigger.
+  const handleToggleMessageMenu = (
+    event: MouseEvent<HTMLButtonElement>,
+    messageId: string
+  ) => {
+    event.stopPropagation();
+
+    if (openMenuId === messageId) {
+      setOpenMenuId(null);
+      return;
+    }
+
+    const container = messagesContainerRef.current;
+
+    if (container) {
+      const triggerRect = event.currentTarget.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+
+      const spaceAbove = triggerRect.top - containerRect.top;
+      const spaceBelow = containerRect.bottom - triggerRect.bottom;
+
+      // The menu needs approximately 150px of vertical space.
+      const shouldOpenAbove =
+        spaceBelow < 150 && spaceAbove > spaceBelow;
+
+      setMenuPlacement(shouldOpenAbove ? "above" : "below");
+    }
+
+    setOpenMenuId(messageId);
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -265,9 +318,7 @@ function ChatWindow({
   const handleRemoveMember = (username: string) => {
     if (!conversation) return;
 
-    if (!window.confirm(`Remove @${username} from this group?`)) {
-      return;
-    }
+    if (!window.confirm(`Remove @${username} from this group?`)) return;
 
     try {
       const updated = removeGroupMember(
@@ -289,9 +340,7 @@ function ChatWindow({
   const handlePromoteAdmin = (username: string) => {
     if (!conversation) return;
 
-    if (!window.confirm(`Make @${username} a group admin?`)) {
-      return;
-    }
+    if (!window.confirm(`Make @${username} a group admin?`)) return;
 
     try {
       const updated = promoteGroupAdmin(
@@ -313,9 +362,7 @@ function ChatWindow({
   const handleDemoteAdmin = (username: string) => {
     if (!conversation) return;
 
-    if (!window.confirm(`Remove admin privileges from @${username}?`)) {
-      return;
-    }
+    if (!window.confirm(`Remove admin privileges from @${username}?`)) return;
 
     try {
       const updated = demoteGroupAdmin(
@@ -647,9 +694,7 @@ function ChatWindow({
                       <input
                         type="text"
                         value={memberSearch}
-                        onChange={(event) =>
-                          setMemberSearch(event.target.value)
-                        }
+                        onChange={(event) => setMemberSearch(event.target.value)}
                         placeholder="Search usernames..."
                         className="mb-3 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-pink-500"
                         style={{
@@ -674,7 +719,8 @@ function ChatWindow({
                                 onClick={() => toggleNewMember(username)}
                                 className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-pink-500/10"
                               >
-                                <span className="flex h-5 w-5 items-center justify-center rounded border text-xs"
+                                <span
+                                  className="flex h-5 w-5 items-center justify-center rounded border text-xs"
                                   style={{
                                     borderColor: selected
                                       ? "#db2777"
@@ -745,6 +791,7 @@ function ChatWindow({
 
       {/* Messages */}
       <div
+        ref={messagesContainerRef}
         className="flex-1 space-y-4 overflow-y-auto p-4"
         onClick={() => setOpenMenuId(null)}
       >
@@ -798,14 +845,13 @@ function ChatWindow({
                     <div className="mb-1 flex items-center justify-end">
                       <button
                         type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setOpenMenuId(
-                            openMenuId === message.id ? null : message.id
-                          );
-                        }}
+                        onClick={(event) =>
+                          handleToggleMessageMenu(event, message.id)
+                        }
                         className="rounded-md px-2 text-lg leading-none text-white/70 transition hover:bg-white/10 hover:text-white"
                         aria-label="Message options"
+                        aria-expanded={openMenuId === message.id}
+                        aria-haspopup="menu"
                       >
                         ⋯
                       </button>
@@ -885,18 +931,25 @@ function ChatWindow({
 
                   {openMenuId === message.id && (
                     <div
+                      role="menu"
                       onClick={(event) => event.stopPropagation()}
-                      className={`absolute top-9 z-20 w-48 overflow-hidden rounded-xl border py-1 shadow-xl ${
+                      className={`absolute z-20 w-48 overflow-hidden rounded-xl border py-1 shadow-xl transition-all duration-150 ${
                         isOwnMessage ? "right-2" : "left-2"
+                      } ${
+                        menuPlacement === "above"
+                          ? "bottom-9 origin-bottom"
+                          : "top-9 origin-top"
                       }`}
                       style={{
                         backgroundColor: "var(--bg-card)",
                         borderColor: "var(--border)",
+                        animation: "chatMenuEnter 150ms ease-out",
                       }}
                     >
                       {isOwnMessage && (
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => startEditing(message)}
                           className="w-full px-4 py-3 text-left text-sm transition hover:bg-pink-500/10"
                         >
@@ -906,6 +959,7 @@ function ChatWindow({
 
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           onDeleteMessageForMe(message.id);
                           setOpenMenuId(null);
@@ -918,6 +972,7 @@ function ChatWindow({
                       {isOwnMessage && (
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             if (
                               window.confirm(
@@ -1050,6 +1105,30 @@ function ChatWindow({
           Send
         </button>
       </form>
+
+      <style>
+        {`
+          @keyframes chatMenuEnter {
+            from {
+              opacity: 0;
+              transform: translateY(5px) scale(0.97);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0) scale(1);
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            @keyframes chatMenuEnter {
+              from, to {
+                opacity: 1;
+                transform: none;
+              }
+            }
+          }
+        `}
+      </style>
     </section>
   );
 }

@@ -1,9 +1,19 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+
+type TabIndicator = {
+  left: number;
+  width: number;
+};
 
 function Discover() {
   const [activeTab, setActiveTab] = useState("For You");
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const tabs = [
     "For You",
@@ -12,6 +22,69 @@ function Discover() {
     "Watch Parties",
     "Trending",
   ];
+
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const [indicator, setIndicator] = useState<TabIndicator>({
+    left: 0,
+    width: 0,
+  });
+
+  // Measure the active tab and move the sliding pill.
+  useEffect(() => {
+    const updateIndicator = () => {
+      const activeButton = tabRefs.current[activeTab];
+
+      if (!activeButton) return;
+
+      setIndicator({
+        left: activeButton.offsetLeft,
+        width: activeButton.offsetWidth,
+      });
+    };
+
+    updateIndicator();
+
+    window.addEventListener("resize", updateIndicator);
+
+    return () => {
+      window.removeEventListener("resize", updateIndicator);
+    };
+  }, [activeTab]);
+
+  // Focus the search input when the search bar expands.
+  useEffect(() => {
+    if (isSearchExpanded) {
+      searchInputRef.current?.focus();
+    }
+  }, [isSearchExpanded]);
+
+  // Close search when clicking outside, provided it is empty.
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node) &&
+        searchQuery.trim() === ""
+      ) {
+        setIsSearchExpanded(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [searchQuery]);
+
+  const handleSearchKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (event.key === "Escape" && searchQuery.trim() === "") {
+      setIsSearchExpanded(false);
+    }
+  };
 
   const cardStyle = {
     background: "var(--bg-card)",
@@ -75,71 +148,152 @@ function Discover() {
           </p>
         </div>
 
-        {/* Search Bar */}
-        <div className="relative mb-8 sm:mb-10">
-          <span
-            className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.35-4.35" />
-            </svg>
-          </span>
-
-          <input
-            type="text"
-            placeholder="Search people, communities and watch parties..."
-            aria-label="Search people, communities and watch parties"
-            className="w-full rounded-xl border py-4 pl-14 pr-5 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/10 sm:text-base"
+        {/* Expandable Search */}
+        <div
+          ref={searchContainerRef}
+          className="relative mb-8 flex h-14 items-center sm:mb-10"
+        >
+          <div
+            className={`flex h-14 items-center overflow-hidden rounded-xl border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isSearchExpanded ? "w-full" : "w-14"
+            }`}
             style={{
               background: "var(--bg-card)",
-              color: "var(--text-primary)",
-              borderColor: "var(--border)",
+              borderColor: isSearchExpanded
+                ? "var(--accent)"
+                : "var(--border)",
+              boxShadow: isSearchExpanded
+                ? "0 0 0 3px rgba(139, 92, 246, 0.10)"
+                : "none",
             }}
-          />
+          >
+            {/* Search Icon */}
+            <button
+              type="button"
+              onClick={() => setIsSearchExpanded(true)}
+              aria-label="Expand search"
+              aria-expanded={isSearchExpanded}
+              className={`flex h-14 w-14 shrink-0 items-center justify-center transition-colors duration-300 ${
+                isSearchExpanded ? "cursor-default" : "hover:bg-violet-500/10"
+              }`}
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
+              </svg>
+            </button>
+
+            {/* Search Input */}
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              tabIndex={isSearchExpanded ? 0 : -1}
+              placeholder="Search people, communities and watch parties..."
+              aria-label="Search people, communities and watch parties"
+              className={`h-full min-w-0 flex-1 bg-transparent pr-3 text-sm outline-none transition-opacity duration-300 sm:text-base ${
+                isSearchExpanded
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`}
+              style={{ color: "var(--text-primary)" }}
+            />
+
+            {/* Clear / Close Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (searchQuery) {
+                  setSearchQuery("");
+                  searchInputRef.current?.focus();
+                } else {
+                  setIsSearchExpanded(false);
+                }
+              }}
+              tabIndex={isSearchExpanded ? 0 : -1}
+              aria-label={searchQuery ? "Clear search" : "Close search"}
+              className={`mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-300 hover:bg-violet-500/10 ${
+                isSearchExpanded
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`}
+              style={{ color: "var(--text-secondary)" }}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        {/* Discover Tabs */}
+        {/* Discover Tabs with Sliding Pill */}
         <div className="mb-10 overflow-x-auto pb-2 sm:mb-12">
-          <div className="flex min-w-max gap-3">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                aria-pressed={activeTab === tab}
-                className="rounded-full border px-5 py-3 text-sm font-medium transition sm:px-6"
-                style={{
-                  background:
-                    activeTab === tab
-                      ? "var(--accent)"
-                      : "var(--bg-card)",
-                  color:
-                    activeTab === tab
+          <div
+            className="relative flex min-w-max items-center gap-1 rounded-full border p-1.5"
+            style={{
+              background: "var(--bg-card)",
+              borderColor: "var(--border)",
+            }}
+          >
+            {/* Animated Active Pill */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-all duration-800 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                left: 0,
+                width: `${indicator.width}px`,
+                transform: `translateX(${indicator.left}px)`,
+                background: "var(--accent)",
+                boxShadow: "0 4px 18px rgba(139, 92, 246, 0.2)",
+              }}
+            />
+
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab;
+
+              return (
+                <button
+                  key={tab}
+                  ref={(element) => {
+                    tabRefs.current[tab] = element;
+                  }}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  aria-pressed={isActive}
+                  className="relative z-10 shrink-0 rounded-full px-5 py-3 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 motion-reduce:transition-none sm:px-6"
+                  style={{
+                    color: isActive
                       ? "#ffffff"
                       : "var(--text-secondary)",
-                  borderColor:
-                    activeTab === tab
-                      ? "var(--accent)"
-                      : "var(--border)",
-                  boxShadow:
-                    activeTab === tab
-                      ? "0 4px 18px rgba(139, 92, 246, 0.18)"
-                      : "none",
-                }}
-              >
-                {tab}
-              </button>
-            ))}
+                    background: "transparent",
+                  }}
+                >
+                  {tab}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -164,6 +318,7 @@ function Discover() {
               </p>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("People")}
                 className="mt-6 font-medium transition hover:opacity-70"
                 style={actionStyle}

@@ -101,6 +101,7 @@ function Post({ post }: PostProps) {
   >({});
 
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
+  const [heartPulse, setHeartPulse] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +129,16 @@ function Post({ post }: PostProps) {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  useEffect(() => {
+    if (!heartPulse) return;
+
+    const timeout = window.setTimeout(() => {
+      setHeartPulse(false);
+    }, 320);
+
+    return () => window.clearTimeout(timeout);
+  }, [heartPulse]);
 
   const [currentUsername] = useState(getLoggedInUsername);
 
@@ -188,6 +199,12 @@ function Post({ post }: PostProps) {
       setError("Please log in to like posts.");
       return;
     }
+
+    // Restart the heart animation on every interaction.
+    setHeartPulse(false);
+    window.requestAnimationFrame(() => {
+      setHeartPulse(true);
+    });
 
     toggleLike(post.id, currentUsername);
 
@@ -605,7 +622,9 @@ function Post({ post }: PostProps) {
       >
         <button
           onClick={handleLike}
-          className={`transition ${
+          aria-label={isLiked ? "Unlike post" : "Like post"}
+          aria-pressed={isLiked}
+          className={`flex items-center gap-2 transition ${
             isLiked
               ? "font-medium text-pink-500"
               : "hover:text-pink-500"
@@ -616,7 +635,33 @@ function Post({ post }: PostProps) {
               : { color: "var(--text-secondary)" }
           }
         >
-          {isLiked ? "♥" : "♡"} {post.likes} Likes
+          <span
+            className="relative inline-flex items-center justify-center text-xl leading-none"
+            style={{
+              transform: heartPulse ? "scale(1.3)" : "scale(1)",
+              transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            {/* Empty heart */}
+            <span>♡</span>
+
+            {/* Animated filled heart */}
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center text-pink-500"
+              style={{
+                clipPath: isLiked
+                  ? "inset(0% 0% 0% 0%)"
+                  : "inset(100% 0% 0% 0%)",
+                transition:
+                  "clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            >
+              ♥
+            </span>
+          </span>
+
+          <span>{post.likes} Likes</span>
         </button>
 
         <span style={{ color: "var(--text-secondary)" }}>

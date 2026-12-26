@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -16,6 +16,13 @@ type UserProfile = {
   fullName: string;
   username: string;
   email: string;
+};
+
+type PillPosition = {
+  left: number;
+  width: number;
+  height: number;
+  top: number;
 };
 
 function getLoggedInUser(): UserProfile | null {
@@ -51,6 +58,13 @@ const inputStyle = {
   borderColor: "var(--border)",
 };
 
+const emptyPillPosition: PillPosition = {
+  left: 0,
+  width: 0,
+  height: 0,
+  top: 0,
+};
+
 function WatchParty() {
   const navigate = useNavigate();
 
@@ -64,12 +78,123 @@ function WatchParty() {
   const [partyCode, setPartyCode] = useState("");
 
   const [createdParty, setCreatedParty] =
-  useState<WatchPartyType | null>(null);
+    useState<WatchPartyType | null>(null);
 
   const [joinedParty, setJoinedParty] =
-  useState<WatchPartyType | null>(null);
+    useState<WatchPartyType | null>(null);
 
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Refs and positions for the two sliding pills.
+  const tabContainerRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<
+    Record<string, HTMLButtonElement | null>
+  >({});
+
+  const sourceContainerRef = useRef<HTMLDivElement>(null);
+  const sourceRefs = useRef<
+    Record<string, HTMLButtonElement | null>
+  >({});
+
+  const [tabPill, setTabPill] =
+    useState<PillPosition>(emptyPillPosition);
+
+  const [sourcePill, setSourcePill] =
+    useState<PillPosition>(emptyPillPosition);
+
+  const sourceOptions: {
+    value: WatchPartyVideoSource;
+    icon: string;
+    title: string;
+    description: string;
+  }[] = [
+    {
+      value: "youtube",
+      icon: "▶️",
+      title: "YouTube",
+      description: "Watch videos",
+    },
+    {
+      value: "google-drive",
+      icon: "☁️",
+      title: "Google Drive",
+      description: "Personal videos",
+    },
+    {
+      value: "website",
+      icon: "🌐",
+      title: "Other Website",
+      description: "Supported links",
+    },
+  ];
+
+  // Calculate the position and dimensions of a sliding pill.
+  const getPillPosition = (
+    element: HTMLElement | null,
+    container: HTMLElement | null
+  ): PillPosition | null => {
+    if (!element || !container) return null;
+
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+
+    return {
+      left: elementRect.left - containerRect.left,
+      width: elementRect.width,
+      height: elementRect.height,
+      top: elementRect.top - containerRect.top,
+    };
+  };
+
+  // Update the Create / Join sliding pill.
+  useEffect(() => {
+    const updateTabPill = () => {
+      const element = tabRefs.current[activeTab] ?? null;
+
+      const position = getPillPosition(
+        element,
+        tabContainerRef.current
+      );
+
+      if (position) {
+        setTabPill(position);
+      }
+    };
+
+    const frame = requestAnimationFrame(updateTabPill);
+
+    window.addEventListener("resize", updateTabPill);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateTabPill);
+    };
+  }, [activeTab]);
+
+  // Update the video source sliding pill.
+  useEffect(() => {
+    const updateSourcePill = () => {
+      const element = sourceRefs.current[videoSource] ?? null;
+
+      const position = getPillPosition(
+        element,
+        sourceContainerRef.current
+      );
+
+      if (position) {
+        setSourcePill(position);
+      }
+    };
+
+    const frame = requestAnimationFrame(updateSourcePill);
+
+    window.addEventListener("resize", updateSourcePill);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateSourcePill);
+    };
+  }, [videoSource]);
 
   const handleCreateParty = () => {
     setErrorMessage("");
@@ -159,34 +284,18 @@ function WatchParty() {
   };
 
   const handleEnterPartyRoom = (party: WatchPartyType) => {
-  navigate(`/watch/party/${party.id}`);
+    navigate(`/watch/party/${party.id}`);
   };
 
-  const sourceOptions: {
-    value: WatchPartyVideoSource;
-    icon: string;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      value: "youtube",
-      icon: "▶️",
-      title: "YouTube",
-      description: "Watch videos",
-    },
-    {
-      value: "google-drive",
-      icon: "☁️",
-      title: "Google Drive",
-      description: "Personal videos",
-    },
-    {
-      value: "website",
-      icon: "🌐",
-      title: "Other Website",
-      description: "Supported links",
-    },
-  ];
+  const handleTabChange = (tab: "create" | "join") => {
+    setActiveTab(tab);
+    setErrorMessage("");
+  };
+
+  const handleSourceChange = (source: WatchPartyVideoSource) => {
+    setVideoSource(source);
+    setErrorMessage("");
+  };
 
   return (
     <section
@@ -197,7 +306,6 @@ function WatchParty() {
       }}
     >
       <div className="mx-auto max-w-6xl">
-
         {/* Heading */}
         <div className="mb-12 text-center">
           <span className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-500">
@@ -228,49 +336,60 @@ function WatchParty() {
           className="mx-auto max-w-3xl rounded-2xl border p-5 shadow-xl transition-colors duration-300 sm:p-6 md:p-8"
           style={surfaceStyle}
         >
-
-          {/* Tabs */}
-          <div className="mb-8 grid grid-cols-2 gap-3">
-            <button
-              onClick={() => {
-                setActiveTab("create");
-                setErrorMessage("");
+          {/* Create / Join Tabs */}
+          <div
+            ref={tabContainerRef}
+            className="relative mb-8 grid grid-cols-2 gap-1 rounded-xl border p-1"
+            style={{
+              backgroundColor: "var(--bg-primary)",
+              borderColor: "var(--border)",
+            }}
+          >
+            {/* Sliding Tab Pill */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-0 rounded-lg bg-violet-600 shadow-lg shadow-violet-600/20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                left: 0,
+                top: 0,
+                width: `${tabPill.width}px`,
+                height: `${tabPill.height}px`,
+                transform: `translate(${tabPill.left}px, ${tabPill.top}px)`,
               }}
-              className={`rounded-xl py-3 font-semibold transition ${
-                activeTab === "create"
-                  ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
-                  : "hover:brightness-95"
-              }`}
-              style={
-                activeTab === "create"
-                  ? undefined
-                  : {
-                      backgroundColor: "var(--bg-primary)",
-                      color: "var(--text-secondary)",
-                    }
-              }
+            />
+
+            <button
+              ref={(element) => {
+                tabRefs.current.create = element;
+              }}
+              type="button"
+              onClick={() => handleTabChange("create")}
+              aria-pressed={activeTab === "create"}
+              className="relative z-10 rounded-lg py-3 font-semibold transition-colors duration-300 motion-reduce:transition-none"
+              style={{
+                color:
+                  activeTab === "create"
+                    ? "#ffffff"
+                    : "var(--text-secondary)",
+              }}
             >
               Create Party
             </button>
 
             <button
-              onClick={() => {
-                setActiveTab("join");
-                setErrorMessage("");
+              ref={(element) => {
+                tabRefs.current.join = element;
               }}
-              className={`rounded-xl py-3 font-semibold transition ${
-                activeTab === "join"
-                  ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
-                  : "hover:brightness-95"
-              }`}
-              style={
-                activeTab === "join"
-                  ? undefined
-                  : {
-                      backgroundColor: "var(--bg-primary)",
-                      color: "var(--text-secondary)",
-                    }
-              }
+              type="button"
+              onClick={() => handleTabChange("join")}
+              aria-pressed={activeTab === "join"}
+              className="relative z-10 rounded-lg py-3 font-semibold transition-colors duration-300 motion-reduce:transition-none"
+              style={{
+                color:
+                  activeTab === "join"
+                    ? "#ffffff"
+                    : "var(--text-secondary)",
+              }}
             >
               Join Party
             </button>
@@ -279,7 +398,6 @@ function WatchParty() {
           {/* Create Party */}
           {activeTab === "create" && (
             <div className="space-y-6">
-
               <div>
                 <h2
                   className="text-2xl font-bold"
@@ -296,7 +414,7 @@ function WatchParty() {
                 </p>
               </div>
 
-              {/* Video Source */}
+              {/* Video Source Selector */}
               <div>
                 <label
                   className="mb-3 block text-sm font-medium"
@@ -305,7 +423,23 @@ function WatchParty() {
                   Select video source
                 </label>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div
+                  ref={sourceContainerRef}
+                  className="relative grid grid-cols-1 gap-3 sm:grid-cols-3"
+                >
+                  {/* Sliding Source Pill */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute z-0 rounded-xl border border-violet-500 bg-violet-500/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                    style={{
+                      left: 0,
+                      top: 0,
+                      width: `${sourcePill.width}px`,
+                      height: `${sourcePill.height}px`,
+                      transform: `translate(${sourcePill.left}px, ${sourcePill.top}px)`,
+                    }}
+                  />
+
                   {sourceOptions.map((source) => {
                     const isSelected =
                       videoSource === source.value;
@@ -313,20 +447,20 @@ function WatchParty() {
                     return (
                       <button
                         key={source.value}
-                        onClick={() => setVideoSource(source.value)}
-                        className={`rounded-xl border p-4 text-left transition ${
-                          isSelected
-                            ? "border-violet-500 bg-violet-500/10"
-                            : "hover:border-violet-400"
-                        }`}
-                        style={
-                          isSelected
-                            ? undefined
-                            : {
-                                backgroundColor: "var(--bg-primary)",
-                                borderColor: "var(--border)",
-                              }
+                        ref={(element) => {
+                          sourceRefs.current[source.value] = element;
+                        }}
+                        type="button"
+                        onClick={() =>
+                          handleSourceChange(source.value)
                         }
+                        aria-pressed={isSelected}
+                        className="relative z-10 rounded-xl border border-transparent p-4 text-left transition-colors duration-300 hover:border-violet-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 motion-reduce:transition-none"
+                        style={{
+                          backgroundColor: isSelected
+                            ? "transparent"
+                            : "var(--bg-primary)",
+                        }}
                       >
                         <span className="text-2xl">
                           {source.icon}
@@ -391,6 +525,7 @@ function WatchParty() {
 
               {/* Create Button */}
               <button
+                type="button"
                 onClick={handleCreateParty}
                 disabled={!videoUrl.trim()}
                 className="w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
@@ -467,6 +602,7 @@ function WatchParty() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleEnterPartyRoom(createdParty)}
                     className="mt-5 w-full rounded-xl bg-violet-600 py-3 font-semibold text-white transition hover:bg-violet-500"
                   >
@@ -474,6 +610,7 @@ function WatchParty() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setCreatedParty(null);
                       setErrorMessage("");
@@ -494,7 +631,6 @@ function WatchParty() {
           {/* Join Party */}
           {activeTab === "join" && (
             <div className="space-y-6">
-
               <div>
                 <h2
                   className="text-2xl font-bold"
@@ -545,6 +681,7 @@ function WatchParty() {
 
               {/* Join Button */}
               <button
+                type="button"
                 onClick={handleJoinParty}
                 disabled={!partyCode.trim()}
                 className="w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
@@ -609,6 +746,7 @@ function WatchParty() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleEnterPartyRoom(joinedParty)}
                     className="mt-5 w-full rounded-xl bg-violet-600 py-3 font-semibold text-white transition hover:bg-violet-500"
                   >

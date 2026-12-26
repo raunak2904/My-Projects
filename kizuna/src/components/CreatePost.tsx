@@ -1,5 +1,12 @@
 
-import { useCallback, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
+
 import { createPost } from "../services/postService";
 import {
   saveMediaFile,
@@ -14,6 +21,8 @@ type LoggedInUser = {
   username: string;
   profileImage?: string;
 };
+
+type PublishStatus = "idle" | "publishing" | "success";
 
 function getLoggedInUser(): LoggedInUser | null {
   try {
@@ -36,8 +45,20 @@ function CreatePost() {
   const [files, setFiles] = useState<File[]>([]);
 
   const [error, setError] = useState("");
-  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishStatus, setPublishStatus] =
+    useState<PublishStatus>("idle");
   const [uploaderKey, setUploaderKey] = useState(0);
+
+  const successTimeoutRef = useRef<number | null>(null);
+  const magneticButtonRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current !== null) {
+        window.clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleMediaChange = useCallback(
     (updatedMedia: PostMedia[], selectedFiles: File[]) => {
@@ -47,6 +68,37 @@ function CreatePost() {
     []
   );
 
+  function handleMagneticMove(event: ReactMouseEvent<HTMLButtonElement>) {
+    const button = magneticButtonRef.current;
+
+    if (!button || publishStatus !== "idle") return;
+
+    if (
+      window.matchMedia("(pointer: coarse)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    const offsetX = event.clientX - (rect.left + rect.width / 2);
+    const offsetY = event.clientY - (rect.top + rect.height / 2);
+
+    const moveX = Math.max(-5, Math.min(5, offsetX * 0.12));
+    const moveY = Math.max(-5, Math.min(5, offsetY * 0.12));
+
+    button.style.transform = `translate3d(${moveX}px, ${moveY}px, 0)`;
+  }
+
+  function handleMagneticLeave() {
+    const button = magneticButtonRef.current;
+
+    if (button) {
+      button.style.transform = "translate3d(0, 0, 0)";
+    }
+  }
+
   async function handlePost() {
     const cleanedCaption = postText.trim();
 
@@ -55,9 +107,10 @@ function CreatePost() {
       return;
     }
 
-    if (isPublishing) return;
+    if (publishStatus !== "idle") return;
 
-    setIsPublishing(true);
+    setPublishStatus("publishing");
+    handleMagneticLeave();
     setError("");
 
     const savedMediaIds: string[] = [];
@@ -123,6 +176,13 @@ function CreatePost() {
       setFiles([]);
       setUploaderKey((previous) => previous + 1);
       setError("");
+
+      setPublishStatus("success");
+
+      successTimeoutRef.current = window.setTimeout(() => {
+        setPublishStatus("idle");
+        successTimeoutRef.current = null;
+      }, 1600);
     } catch (publishError) {
       console.error("Unable to publish post:", publishError);
 
@@ -130,9 +190,15 @@ function CreatePost() {
         savedMediaIds.map((id) => deleteMediaFile(id))
       );
 
-      setError("Unable to publish your post. Please try again.");
+      setError(
+        publishError instanceof Error
+          ? publishError.message
+          : "Unable to publish your post. Please try again."
+      );
     } finally {
-      setIsPublishing(false);
+      setPublishStatus((current) =>
+        current === "publishing" ? "idle" : current
+      );
     }
   }
 
@@ -152,7 +218,6 @@ function CreatePost() {
         Create a Post
       </h2>
 
-      {/* Caption and Hashtags */}
       <CaptionEditor
         caption={postText}
         hashtags={hashtags}
@@ -160,20 +225,17 @@ function CreatePost() {
         onHashtagsChange={setHashtags}
       />
 
-      {/* Photos and Videos */}
       <MediaUploader
         key={uploaderKey}
         onMediaChange={handleMediaChange}
       />
 
-      {/* Error Message */}
       {error && (
         <p className="mt-3 whitespace-pre-line text-sm text-red-500">
           {error}
         </p>
       )}
 
-      {/* Publish Button */}
       <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p
           className="text-sm"
@@ -182,21 +244,87 @@ function CreatePost() {
           Share your moments with Kizuna.
         </p>
 
-        <button
-          type="button"
-          onClick={handlePost}
-          disabled={
-            isPublishing ||
-            (!postText.trim() && media.length === 0)
-          }
-          className="shrink-0 rounded-xl px-6 py-2.5 font-medium text-white transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+        <div
+          ref={magneticButtonRef}
+          className="shrink-0"
           style={{
-            backgroundColor: "var(--accent)",
+            transition:
+              "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: "transform",
           }}
         >
-          {isPublishing ? "Publishing..." : "Publish Post"}
-        </button>
+          <button
+            type="button"
+            onClick={handlePost}
+            onMouseMove={handleMagneticMove}
+            onMouseLeave={handleMagneticLeave}
+            disabled={
+              publishStatus !== "idle" ||
+              (!postText.trim() && media.length === 0)
+            }
+            aria-live="polite"
+            className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-2.5 font-medium text-white transition-all duration-300 disabled:cursor-not-allowed ${
+              publishStatus === "success"
+                ? "scale-[1.03]"
+                : "hover:-translate-y-0.5"
+            } disabled:opacity-70`}
+            style={{
+              backgroundColor:
+                publishStatus === "success"
+                  ? "#16a34a"
+                  : "var(--accent)",
+            }}
+          >
+            {publishStatus === "publishing" && (
+              <span
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
+                aria-hidden="true"
+              />
+            )}
+
+            {publishStatus === "success" && (
+              <span
+                className="animate-[success-pop_300ms_ease-out]"
+                aria-hidden="true"
+              >
+                ✓
+              </span>
+            )}
+
+            <span>
+              {publishStatus === "publishing"
+                ? "Publishing..."
+                : publishStatus === "success"
+                  ? "Published!"
+                  : "Publish Post"}
+            </span>
+          </button>
+        </div>
       </div>
+
+      <style>{`
+        @keyframes success-pop {
+          0% {
+            transform: scale(0.4);
+            opacity: 0;
+          }
+          70% {
+            transform: scale(1.2);
+            opacity: 1;
+          }
+          100% {
+            transform: scale(1);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          button,
+          button span {
+            animation: none !important;
+            transition: none !important;
+          }
+        }
+      `}</style>
     </section>
   );
 }
