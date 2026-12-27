@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { getUnreadNotificationCount } from "../services/notificationService";
 
 type UserProfile = {
   fullName: string;
@@ -11,14 +12,12 @@ type UserProfile = {
 type NavigationItem = {
   label: string;
   path: string;
-  icon: "home" | "watch" | "communities" | "messages";
+  icon: "home" | "watch" | "communities" | "messages" | "notifications";
 };
 
 function getLoggedInUser(): UserProfile | null {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     return savedUser ? (JSON.parse(savedUser) as UserProfile) : null;
   } catch {
@@ -89,6 +88,14 @@ function NavigationIcon({
           <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
         </svg>
       );
+
+    case "notifications":
+      return (
+        <svg {...commonProps}>
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </svg>
+      );
   }
 }
 
@@ -99,6 +106,7 @@ function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(getLoggedInUser);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const navigationItems: NavigationItem[] = [
     { label: "Home", path: "/", icon: "home" },
@@ -115,6 +123,11 @@ function Navbar() {
             path: "/messages",
             icon: "messages" as const,
           },
+          {
+            label: "Notifications",
+            path: "/notifications",
+            icon: "notifications" as const,
+          },
         ]
       : []),
   ];
@@ -130,12 +143,48 @@ function Navbar() {
     );
   };
 
-  // Update logged-in user and close menus after navigation.
+  const refreshUnreadCount = () => {
+    const currentUser = getLoggedInUser();
+    setUser(currentUser);
+
+    setUnreadCount(
+      currentUser?.username
+        ? getUnreadNotificationCount(currentUser.username)
+        : 0
+    );
+  };
+
+  // Update user, notification count and close menus after navigation.
   useEffect(() => {
     setUser(getLoggedInUser());
     setIsMenuOpen(false);
     setIsProfileMenuOpen(false);
   }, [location.pathname]);
+
+  // Keep the unread notification badge updated.
+  useEffect(() => {
+    refreshUnreadCount();
+
+    const handleNotificationUpdate = () => {
+      refreshUnreadCount();
+    };
+
+    window.addEventListener(
+      "kizunaNotificationsUpdated",
+      handleNotificationUpdate
+    );
+
+    window.addEventListener("storage", handleNotificationUpdate);
+
+    return () => {
+      window.removeEventListener(
+        "kizunaNotificationsUpdated",
+        handleNotificationUpdate
+      );
+
+      window.removeEventListener("storage", handleNotificationUpdate);
+    };
+  }, []);
 
   // Automatically follow the device's light/dark theme.
   useEffect(() => {
@@ -185,19 +234,15 @@ function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("kizunaUser");
     sessionStorage.removeItem("kizunaUser");
 
     setUser(null);
+    setUnreadCount(0);
     setIsProfileMenuOpen(false);
     setIsMenuOpen(false);
   };
 
   const avatarInitial = user?.fullName?.charAt(0).toUpperCase() || "U";
-
-  const navigationLinkStyle = {
-    color: "var(--text-secondary)",
-  };
 
   const renderNavigationLink = (item: NavigationItem) => {
     const active = isActive(item.path);
@@ -220,10 +265,21 @@ function Navbar() {
             : undefined
         }
       >
-        <NavigationIcon
-          name={item.icon}
-          className="h-[19px] w-[19px] shrink-0"
-        />
+        <span className="relative shrink-0">
+          <NavigationIcon
+            name={item.icon}
+            className="h-[19px] w-[19px]"
+          />
+
+          {item.icon === "notifications" && unreadCount > 0 && (
+            <span
+              className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
+              style={{ background: "#ef4444" }}
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </span>
 
         <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-medium opacity-0 transition-all duration-300 ease-out group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:max-w-28 group-focus-visible:opacity-100 motion-reduce:transition-none">
           {item.label}
@@ -431,7 +487,19 @@ function Navbar() {
                       : "transparent",
                   }}
                 >
-                  <NavigationIcon name={item.icon} />
+                  <span className="relative">
+                    <NavigationIcon name={item.icon} />
+
+                    {item.icon === "notifications" && unreadCount > 0 && (
+                      <span
+                        className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
+                        style={{ background: "#ef4444" }}
+                      >
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                  </span>
+
                   {item.label}
                 </Link>
               );

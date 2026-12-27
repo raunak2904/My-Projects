@@ -53,8 +53,8 @@ function Signup() {
 
     const newUser = {
       fullName: formData.fullName.trim(),
-      username: formData.username.trim(),
-      email: formData.email.trim(),
+      username: formData.username.trim().replace(/^@/, "").toLowerCase(),
+      email: formData.email.trim().toLowerCase(),
     };
 
     if (!newUser.fullName || !newUser.username || !newUser.email) {
@@ -67,7 +67,11 @@ function Signup() {
 
       await registerAccount(newUser, formData.password);
 
-      localStorage.setItem("kizunaUser", JSON.stringify(newUser));
+      // Keep the active account isolated to this browser tab.
+      sessionStorage.setItem("kizunaUser", JSON.stringify(newUser));
+
+      // Remove the old shared session value.
+      localStorage.removeItem("kizunaUser");
 
       navigate("/profile");
     } catch (error) {
@@ -103,8 +107,6 @@ function Signup() {
       }}
     >
       <div className="w-full max-w-lg">
-
-        {/* Branding */}
         <div className="mb-10 text-center">
           <Link
             to="/"
@@ -125,7 +127,6 @@ function Signup() {
           </p>
         </div>
 
-        {/* Signup Card */}
         <div
           className="rounded-2xl border p-7 shadow-xl md:p-9"
           style={{
@@ -134,16 +135,10 @@ function Signup() {
           }}
         >
           <form onSubmit={handleSubmit}>
-
-            {/* Full Name */}
             <div>
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={labelTheme}
-              >
+              <label className="mb-2 block text-sm font-medium" style={labelTheme}>
                 Full name
               </label>
-
               <input
                 type="text"
                 name="fullName"
@@ -156,15 +151,10 @@ function Signup() {
               />
             </div>
 
-            {/* Username */}
             <div className="mt-5">
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={labelTheme}
-              >
+              <label className="mb-2 block text-sm font-medium" style={labelTheme}>
                 Username
               </label>
-
               <input
                 type="text"
                 name="username"
@@ -177,15 +167,10 @@ function Signup() {
               />
             </div>
 
-            {/* Email */}
             <div className="mt-5">
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={labelTheme}
-              >
+              <label className="mb-2 block text-sm font-medium" style={labelTheme}>
                 Email address
               </label>
-
               <input
                 type="email"
                 name="email"
@@ -198,15 +183,10 @@ function Signup() {
               />
             </div>
 
-            {/* Password */}
             <div className="mt-5">
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={labelTheme}
-              >
+              <label className="mb-2 block text-sm font-medium" style={labelTheme}>
                 Password
               </label>
-
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -218,7 +198,6 @@ function Signup() {
                   className={`${inputStyle} pr-16`}
                   style={inputTheme}
                 />
-
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
@@ -228,24 +207,15 @@ function Signup() {
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
-
-              <p
-                className="mt-2 text-xs"
-                style={{ color: "var(--text-muted)" }}
-              >
+              <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>
                 Use at least 8 characters.
               </p>
             </div>
 
-            {/* Confirm Password */}
             <div className="mt-5">
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={labelTheme}
-              >
+              <label className="mb-2 block text-sm font-medium" style={labelTheme}>
                 Confirm password
               </label>
-
               <div className="relative">
                 <input
                   type={showConfirmPassword ? "text" : "password"}
@@ -257,12 +227,9 @@ function Signup() {
                   className={`${inputStyle} pr-16`}
                   style={inputTheme}
                 />
-
                 <button
                   type="button"
-                  onClick={() =>
-                    setShowConfirmPassword(!showConfirmPassword)
-                  }
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-sm transition hover:text-violet-500"
                   style={{ color: "var(--text-secondary)" }}
                 >
@@ -271,7 +238,6 @@ function Signup() {
               </div>
             </div>
 
-            {/* Terms */}
             <div className="mt-6 flex items-start gap-3">
               <input
                 id="terms"
@@ -280,37 +246,28 @@ function Signup() {
                 onChange={(event) => setAcceptedTerms(event.target.checked)}
                 className="mt-1 h-4 w-4 accent-violet-500"
               />
-
               <label
                 htmlFor="terms"
                 className="text-sm leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
                 I agree to Kizuna's{" "}
-                <a
-                  href="#"
-                  className="text-violet-500 transition hover:text-violet-400"
-                >
+                <a href="#" className="text-violet-500 transition hover:text-violet-400">
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a
-                  href="#"
-                  className="text-violet-500 transition hover:text-violet-400"
-                >
+                <a href="#" className="text-violet-500 transition hover:text-violet-400">
                   Privacy Policy
                 </a>.
               </label>
             </div>
 
-            {/* Error */}
             {error && (
               <p className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
                 {error}
               </p>
             )}
 
-            {/* Create Account */}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -320,7 +277,6 @@ function Signup() {
             </button>
           </form>
 
-          {/* Login Link */}
           <p
             className="mt-8 text-center text-sm"
             style={{ color: "var(--text-secondary)" }}

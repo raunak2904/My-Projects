@@ -59,23 +59,6 @@ function ChatList({
       ? conversation.groupName?.trim() || "Group Chat"
       : getOtherUser(conversation);
 
-  const getMessagePreview = (
-    conversation: Conversation,
-    lastMessage: string
-  ) => {
-    if (!lastMessage) return "Start chatting";
-
-    if (conversation.type !== "group") return lastMessage;
-
-    const sender = conversation.participants.length
-      ? conversation
-      : null;
-
-    // Group messages display the sender before the message.
-    // The sender is retrieved from the latest message below.
-    return lastMessage;
-  };
-
   const sortedConversations = conversations
     .map((conversation) => ({
       conversation,
@@ -166,9 +149,7 @@ function ChatList({
                       <div className="flex items-center justify-between gap-2">
                         <p
                           className={`truncate ${
-                            hasUnread
-                              ? "font-bold"
-                              : "font-semibold"
+                            hasUnread ? "font-bold" : "font-semibold"
                           }`}
                         >
                           {conversationName}
@@ -200,10 +181,7 @@ function ChatList({
                             fontWeight: hasUnread ? 600 : 400,
                           }}
                         >
-                          {getMessagePreview(
-                            conversation,
-                            preview.lastMessage
-                          )}
+                          {preview.lastMessage || "Start chatting"}
                         </p>
 
                         {hasUnread && (

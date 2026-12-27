@@ -18,9 +18,7 @@ function EditProfile() {
 
   const [user] = useState<UserProfile | null>(() => {
     try {
-      const savedUser =
-        localStorage.getItem("kizunaUser") ||
-        sessionStorage.getItem("kizunaUser");
+      const savedUser = sessionStorage.getItem("kizunaUser");
 
       return savedUser
         ? (JSON.parse(savedUser) as UserProfile)
@@ -122,32 +120,15 @@ function EditProfile() {
     }
 
     try {
-      const updatedUserData = JSON.stringify(updatedUser);
-
-      if (localStorage.getItem("kizunaUser")) {
-        localStorage.setItem("kizunaUser", updatedUserData);
-      } else if (sessionStorage.getItem("kizunaUser")) {
-        sessionStorage.setItem("kizunaUser", updatedUserData);
-      } else {
+      if (!sessionStorage.getItem("kizunaUser")) {
         setError("Your login session has expired. Please log in again.");
         return;
       }
 
-      const savedAccount = localStorage.getItem("kizunaAccount");
-
-      if (savedAccount) {
-        const account = JSON.parse(savedAccount) as Record<string, unknown>;
-
-        const updatedAccount = {
-          ...account,
-          ...updatedUser,
-        };
-
-        localStorage.setItem(
-          "kizunaAccount",
-          JSON.stringify(updatedAccount)
-        );
-      }
+      sessionStorage.setItem(
+        "kizunaUser",
+        JSON.stringify(updatedUser)
+      );
 
       navigate("/profile");
     } catch {
@@ -209,7 +190,6 @@ function EditProfile() {
       }}
     >
       <div className="mx-auto max-w-2xl">
-        {/* Heading */}
         <div className="mb-10">
           <Link
             to="/profile"
@@ -306,7 +286,8 @@ function EditProfile() {
                 Cover Photo
               </label>
 
-              <div className="relative h-40 overflow-hidden rounded-xl border bg-linear-to-r from-violet-950 via-purple-900 to-slate-900"
+              <div
+                className="relative h-40 overflow-hidden rounded-xl border bg-linear-to-r from-violet-950 via-purple-900 to-slate-900"
                 style={{ borderColor: "var(--border)" }}
               >
                 {coverImage && (

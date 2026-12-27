@@ -27,9 +27,7 @@ type PillPosition = {
 
 function getLoggedInUser(): UserProfile | null {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     return savedUser
       ? (JSON.parse(savedUser) as UserProfile)

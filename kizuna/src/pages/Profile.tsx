@@ -1,24 +1,24 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import CreatePost from "../components/CreatePost";
 import PostComponent from "../components/Post";
 import type { Post as PostType } from "../types/post";
 import { getPosts } from "../services/postService";
 import { getMediaUrl } from "../services/mediaStorage";
-
-type UserProfile = {
-  fullName: string;
-  username: string;
-  email: string;
-  bio?: string;
-  location?: string;
-  interests?: string;
-  profileImage?: string;
-  coverImage?: string;
-};
+import {
+  getFollowerCount,
+  getFollowingCount,
+  getFollowers,
+  getFollowing,
+} from "../services/followService";
+import {
+  getRegisteredUsers,
+  type UserProfile,
+} from "../services/authService";
 
 type ProfileTab = "Posts" | "Photos" | "Videos" | "About";
+type FollowListType = "Followers" | "Following";
 
 type GalleryMedia = NonNullable<PostType["media"]>[number];
 
@@ -28,6 +28,10 @@ type MediaCarouselProps = {
   caption: string;
   resolvedMediaUrls: Record<string, string>;
 };
+
+function normalizeUsername(username: string): string {
+  return username.trim().toLowerCase();
+}
 
 function formatDateTime(date: string): string {
   const postDate = new Date(date);
@@ -171,11 +175,11 @@ function MediaCarousel({
 }
 
 function Profile() {
-  const [user] = useState<UserProfile | null>(() => {
+  const { username: routeUsername } = useParams();
+
+  const [currentUser] = useState<UserProfile | null>(() => {
     try {
-      const savedUser =
-        localStorage.getItem("kizunaUser") ||
-        sessionStorage.getItem("kizunaUser");
+      const savedUser = sessionStorage.getItem("kizunaUser");
 
       return savedUser
         ? (JSON.parse(savedUser) as UserProfile)
@@ -185,10 +189,119 @@ function Profile() {
     }
   });
 
+  const [registeredUsers, setRegisteredUsers] = useState<UserProfile[]>(
+    () => getRegisteredUsers()
+  );
+
   const [posts, setPosts] = useState<PostType[]>([]);
   const [resolvedMediaUrls, setResolvedMediaUrls] = useState<
     Record<string, string>
   >({});
+
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>("Posts");
+  const [activeFollowList, setActiveFollowList] =
+    useState<FollowListType | null>(null);
+
+  const [followListVersion, setFollowListVersion] = useState(0);
+
+  const profileUsername = routeUsername
+    ? normalizeUsername(routeUsername)
+    : normalizeUsername(currentUser?.username || "");
+
+  const user = useMemo(() => {
+    if (!profileUsername) return null;
+
+    if (
+      currentUser &&
+      normalizeUsername(currentUser.username) === profileUsername
+    ) {
+      return currentUser;
+    }
+
+    return (
+      registeredUsers.find(
+        (registeredUser) =>
+          normalizeUsername(registeredUser.username) === profileUsername
+      ) || null
+    );
+  }, [profileUsername, currentUser, registeredUsers]);
+
+  const isOwnProfile =
+    !!currentUser &&
+    !!user &&
+    normalizeUsername(currentUser.username) ===
+      normalizeUsername(user.username);
+
+  const followerUsernames = useMemo(
+    () => (user ? getFollowers(user.username) : []),
+    [user?.username, followListVersion]
+  );
+
+  const followingUsernames = useMemo(
+    () => (user ? getFollowing(user.username) : []),
+    [user?.username, followListVersion]
+  );
+
+  const followListUsernames =
+    activeFollowList === "Followers"
+      ? followerUsernames
+      : followingUsernames;
+
+  const followListUsers = useMemo(() => {
+    return followListUsernames
+      .map((username) =>
+        registeredUsers.find(
+          (registeredUser) =>
+            normalizeUsername(registeredUser.username) ===
+            normalizeUsername(username)
+        )
+      )
+      .filter((profile): profile is UserProfile => Boolean(profile));
+  }, [followListUsernames, registeredUsers]);
+
+  const userPosts = useMemo(
+    () =>
+      posts.filter(
+        (post) =>
+          normalizeUsername(post.author.username) ===
+          normalizeUsername(user?.username || "")
+      ),
+    [posts, user?.username]
+  );
+
+  const galleryMedia = useMemo(
+    () => userPosts.flatMap((post) => post.media ?? []),
+    [userPosts]
+  );
+
+  const postsWithPhotos = useMemo(
+    () =>
+      userPosts
+        .map((post) => ({
+          ...post,
+          media: (post.media ?? []).filter(
+            (item) => item.type === "image"
+          ),
+        }))
+        .filter((post) => post.media.length > 0),
+    [userPosts]
+  );
+
+  const postsWithVideos = useMemo(
+    () =>
+      userPosts
+        .map((post) => ({
+          ...post,
+          media: (post.media ?? []).filter(
+            (item) => item.type === "video"
+          ),
+        }))
+        .filter((post) => post.media.length > 0),
+    [userPosts]
+  );
 
   useEffect(() => {
     const loadPosts = () => {
@@ -203,18 +316,51 @@ function Profile() {
     };
   }, []);
 
-  const userPosts = useMemo(
-    () =>
-      posts.filter(
-        (post) => post.author.username === user?.username
-      ),
-    [posts, user?.username]
-  );
+  useEffect(() => {
+    const loadUsers = () => {
+      setRegisteredUsers(getRegisteredUsers());
+    };
 
-  const galleryMedia = useMemo(
-    () => userPosts.flatMap((post) => post.media ?? []),
-    [userPosts]
-  );
+    loadUsers();
+
+    window.addEventListener("storage", loadUsers);
+    window.addEventListener("kizunaFollowsUpdated", loadUsers);
+
+    return () => {
+      window.removeEventListener("storage", loadUsers);
+      window.removeEventListener("kizunaFollowsUpdated", loadUsers);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user?.username) {
+      setFollowerCount(0);
+      setFollowingCount(0);
+      return;
+    }
+
+    const loadFollowCounts = () => {
+      setFollowerCount(getFollowerCount(user.username));
+      setFollowingCount(getFollowingCount(user.username));
+      setFollowListVersion((previous) => previous + 1);
+    };
+
+    loadFollowCounts();
+
+    window.addEventListener(
+      "kizunaFollowsUpdated",
+      loadFollowCounts
+    );
+    window.addEventListener("storage", loadFollowCounts);
+
+    return () => {
+      window.removeEventListener(
+        "kizunaFollowsUpdated",
+        loadFollowCounts
+      );
+      window.removeEventListener("storage", loadFollowCounts);
+    };
+  }, [user?.username]);
 
   useEffect(() => {
     let cancelled = false;
@@ -261,29 +407,10 @@ function Profile() {
     };
   }, [galleryMedia]);
 
-  const postsWithPhotos = userPosts
-    .map((post) => ({
-      ...post,
-      media: (post.media ?? []).filter(
-        (item) => item.type === "image"
-      ),
-    }))
-    .filter((post) => post.media.length > 0);
-
-  const postsWithVideos = userPosts
-    .map((post) => ({
-      ...post,
-      media: (post.media ?? []).filter(
-        (item) => item.type === "video"
-      ),
-    }))
-    .filter((post) => post.media.length > 0);
-
-  const [activeTab, setActiveTab] = useState<ProfileTab>("Posts");
   const tabs: ProfileTab[] = ["Posts", "Photos", "Videos", "About"];
 
-  const displayName = user?.fullName || "Your Name";
-  const username = user?.username || "yourusername";
+  const displayName = user?.fullName || "User not found";
+  const displayUsername = user?.username || "";
   const avatarInitial = displayName.charAt(0).toUpperCase();
 
   const interests = user?.interests
@@ -314,6 +441,33 @@ function Profile() {
     color: "var(--text-secondary)",
   };
 
+  if (!user) {
+    return (
+      <main
+        className="flex min-h-[70vh] items-center justify-center px-4"
+        style={{
+          backgroundColor: "var(--bg-primary)",
+          color: "var(--text-primary)",
+        }}
+      >
+        <div className="text-center">
+          <div className="mb-4 text-5xl">👤</div>
+          <h1 className="text-2xl font-bold">Profile not found</h1>
+          <p className="mt-2" style={secondaryTextStyle}>
+            This user may not exist or their profile is unavailable.
+          </p>
+          <Link
+            to="/discover"
+            className="mt-6 inline-block rounded-xl px-6 py-3 font-semibold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            Explore Kizuna
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main
       className="min-h-screen px-4 py-8 transition-colors duration-300 md:px-6 md:py-12"
@@ -332,7 +486,7 @@ function Profile() {
               "linear-gradient(110deg, color-mix(in srgb, var(--accent) 45%, var(--bg-secondary)), var(--bg-secondary), var(--bg-card))",
           }}
         >
-          {user?.coverImage && (
+          {user.coverImage && (
             <img
               src={user.coverImage}
               alt="Profile cover"
@@ -340,7 +494,7 @@ function Profile() {
             />
           )}
 
-          {user?.coverImage && (
+          {user.coverImage && (
             <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" />
           )}
         </div>
@@ -362,7 +516,7 @@ function Profile() {
                 backgroundColor: "var(--accent)",
               }}
             >
-              {user?.profileImage ? (
+              {user.profileImage ? (
                 <img
                   src={user.profileImage}
                   alt={displayName}
@@ -375,7 +529,7 @@ function Profile() {
 
             {/* Profile Actions */}
             <div className="flex flex-wrap gap-3 md:mb-2">
-              {user && (
+              {isOwnProfile && (
                 <Link
                   to="/edit-profile"
                   className="rounded-xl px-6 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90"
@@ -407,7 +561,7 @@ function Profile() {
             </h1>
 
             <p className="mt-1" style={secondaryTextStyle}>
-              @{username}
+              @{displayUsername}
             </p>
 
             {/* Bio */}
@@ -415,14 +569,11 @@ function Profile() {
               className="mt-5 max-w-2xl whitespace-pre-wrap leading-relaxed"
               style={primaryTextStyle}
             >
-              {user?.bio ||
-                (user
-                  ? "No bio added yet. Tell people a little about yourself!"
-                  : "Your bio will appear here. Create an account to get started.")}
+              {user.bio || "No bio added yet."}
             </p>
 
             {/* Location */}
-            {user?.location && (
+            {user.location && (
               <p
                 className="mt-4 flex items-center gap-2 text-sm"
                 style={secondaryTextStyle}
@@ -448,8 +599,10 @@ function Profile() {
                       key={index}
                       className="rounded-full border px-4 py-2 text-sm"
                       style={{
-                        borderColor: "color-mix(in srgb, var(--accent) 30%, transparent)",
-                        backgroundColor: "color-mix(in srgb, var(--accent) 10%, transparent)",
+                        borderColor:
+                          "color-mix(in srgb, var(--accent) 30%, transparent)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--accent) 10%, transparent)",
                         color: "var(--accent-hover)",
                       }}
                     >
@@ -461,7 +614,7 @@ function Profile() {
             )}
 
             {/* Profile Statistics */}
-            <div className="mt-7 flex gap-8">
+            <div className="mt-7 flex flex-wrap gap-8">
               <div>
                 <p className="text-xl font-bold" style={primaryTextStyle}>
                   {userPosts.length}
@@ -471,29 +624,39 @@ function Profile() {
                 </p>
               </div>
 
-              <div>
+              <button
+                type="button"
+                onClick={() => setActiveFollowList("Followers")}
+                className="text-left transition hover:opacity-70"
+                aria-label={`View ${followerCount} followers`}
+              >
                 <p className="text-xl font-bold" style={primaryTextStyle}>
-                  0
+                  {followerCount}
                 </p>
                 <p className="text-sm" style={secondaryTextStyle}>
                   Followers
                 </p>
-              </div>
+              </button>
 
-              <div>
+              <button
+                type="button"
+                onClick={() => setActiveFollowList("Following")}
+                className="text-left transition hover:opacity-70"
+                aria-label={`View ${followingCount} following`}
+              >
                 <p className="text-xl font-bold" style={primaryTextStyle}>
-                  0
+                  {followingCount}
                 </p>
                 <p className="text-sm" style={secondaryTextStyle}>
                   Following
                 </p>
-              </div>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Create Post */}
-        {user && <CreatePost />}
+        {/* Create Post - Own Profile Only */}
+        {isOwnProfile && <CreatePost />}
 
         {/* Profile Tabs */}
         <div
@@ -534,16 +697,16 @@ function Profile() {
               ) : (
                 <div className="py-20 text-center">
                   <div className="mb-4 text-5xl">📝</div>
-
                   <h2
                     className="text-xl font-semibold"
                     style={primaryTextStyle}
                   >
                     No posts yet
                   </h2>
-
                   <p className="mt-3" style={secondaryTextStyle}>
-                    Share your moments and let people discover your world.
+                    {isOwnProfile
+                      ? "Share your moments and let people discover your world."
+                      : "This user hasn't shared any posts yet."}
                   </p>
                 </div>
               )}
@@ -572,16 +735,14 @@ function Profile() {
               ) : (
                 <div className="py-20 text-center">
                   <div className="mb-4 text-5xl">📸</div>
-
                   <h2
                     className="text-xl font-semibold"
                     style={primaryTextStyle}
                   >
                     No photos shared yet
                   </h2>
-
                   <p className="mt-3" style={secondaryTextStyle}>
-                    Photos you share on Kizuna will appear here.
+                    Photos shared on Kizuna will appear here.
                   </p>
                 </div>
               )}
@@ -610,16 +771,14 @@ function Profile() {
               ) : (
                 <div className="py-20 text-center">
                   <div className="mb-4 text-5xl">🎬</div>
-
                   <h2
                     className="text-xl font-semibold"
                     style={primaryTextStyle}
                   >
                     No videos shared yet
                   </h2>
-
                   <p className="mt-3" style={secondaryTextStyle}>
-                    Your shared videos will appear here.
+                    Videos shared on Kizuna will appear here.
                   </p>
                 </div>
               )}
@@ -642,7 +801,7 @@ function Profile() {
                     Full Name
                   </p>
                   <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    {user?.fullName || "Not provided"}
+                    {user.fullName || "Not provided"}
                   </p>
                 </div>
 
@@ -651,7 +810,7 @@ function Profile() {
                     Username
                   </p>
                   <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    @{username}
+                    @{displayUsername}
                   </p>
                 </div>
 
@@ -663,7 +822,7 @@ function Profile() {
                     className="mt-2 break-all font-medium"
                     style={primaryTextStyle}
                   >
-                    {user?.email || "Not provided"}
+                    {isOwnProfile ? user.email || "Not provided" : "Private"}
                   </p>
                 </div>
 
@@ -672,7 +831,7 @@ function Profile() {
                     Location
                   </p>
                   <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    {user?.location || "Not provided"}
+                    {user.location || "Not provided"}
                   </p>
                 </div>
 
@@ -687,7 +846,7 @@ function Profile() {
                     className="mt-2 whitespace-pre-wrap leading-relaxed"
                     style={primaryTextStyle}
                   >
-                    {user?.bio || "No bio added yet."}
+                    {user.bio || "No bio added yet."}
                   </p>
                 </div>
 
@@ -706,8 +865,10 @@ function Profile() {
                           key={index}
                           className="rounded-full border px-4 py-2 text-sm"
                           style={{
-                            borderColor: "color-mix(in srgb, var(--accent) 30%, transparent)",
-                            backgroundColor: "color-mix(in srgb, var(--accent) 10%, transparent)",
+                            borderColor:
+                              "color-mix(in srgb, var(--accent) 30%, transparent)",
+                            backgroundColor:
+                              "color-mix(in srgb, var(--accent) 10%, transparent)",
                             color: "var(--accent-hover)",
                           }}
                         >
@@ -726,6 +887,125 @@ function Profile() {
           )}
         </div>
       </div>
+
+      {/* Followers / Following Modal */}
+      {activeFollowList && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-sm"
+          onClick={() => setActiveFollowList(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="follow-list-title"
+            className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl"
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              borderColor: "var(--border)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div
+              className="flex items-center justify-between border-b px-5 py-4"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <div>
+                <h2
+                  id="follow-list-title"
+                  className="text-lg font-bold"
+                  style={primaryTextStyle}
+                >
+                  {activeFollowList}
+                </h2>
+                <p className="mt-1 text-xs" style={secondaryTextStyle}>
+                  {followListUsers.length}{" "}
+                  {followListUsers.length === 1 ? "person" : "people"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveFollowList(null)}
+                aria-label="Close"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-black/10 dark:hover:bg-white/10"
+                style={primaryTextStyle}
+              >
+                ×
+              </button>
+            </div>
+
+            {/* User List */}
+            <div className="overflow-y-auto p-3">
+              {followListUsers.length > 0 ? (
+                <div className="space-y-1">
+                  {followListUsers.map((profile) => (
+                    <Link
+                      key={normalizeUsername(profile.username)}
+                      to={`/profile/${encodeURIComponent(profile.username)}`}
+                      onClick={() => setActiveFollowList(null)}
+                      className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-black/5 dark:hover:bg-white/5"
+                    >
+                      <div
+                        className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-lg font-bold text-white"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        {profile.profileImage ? (
+                          <img
+                            src={profile.profileImage}
+                            alt={profile.fullName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          profile.fullName.charAt(0).toUpperCase()
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="truncate font-semibold"
+                          style={primaryTextStyle}
+                        >
+                          {profile.fullName}
+                        </p>
+                        <p
+                          className="truncate text-sm"
+                          style={secondaryTextStyle}
+                        >
+                          @{profile.username}
+                        </p>
+                      </div>
+
+                      <span
+                        className="text-lg"
+                        style={secondaryTextStyle}
+                      >
+                        ›
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-4 py-12 text-center">
+                  <div className="mb-3 text-4xl">👥</div>
+                  <p
+                    className="font-semibold"
+                    style={primaryTextStyle}
+                  >
+                    No {activeFollowList.toLowerCase()} yet
+                  </p>
+                  <p className="mt-2 text-sm" style={secondaryTextStyle}>
+                    People will appear here when they{" "}
+                    {activeFollowList === "Followers"
+                      ? "follow this account."
+                      : "are followed by this account."}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

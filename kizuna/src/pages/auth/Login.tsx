@@ -7,8 +7,6 @@ function Login() {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -32,12 +30,11 @@ function Login() {
         return;
       }
 
-      const storage = rememberMe ? localStorage : sessionStorage;
+      // Keep the active account isolated to this browser tab.
+      sessionStorage.setItem("kizunaUser", JSON.stringify(account));
 
-      storage.setItem("kizunaUser", JSON.stringify(account));
-
-      const otherStorage = rememberMe ? sessionStorage : localStorage;
-      otherStorage.removeItem("kizunaUser");
+      // Remove the old shared session value.
+      localStorage.removeItem("kizunaUser");
 
       navigate("/profile");
     } catch {
@@ -65,8 +62,6 @@ function Login() {
       }}
     >
       <div className="w-full max-w-md">
-
-        {/* Branding */}
         <div className="mb-10 text-center">
           <Link
             to="/"
@@ -87,7 +82,6 @@ function Login() {
           </p>
         </div>
 
-        {/* Login Card */}
         <div
           className="rounded-2xl border p-7 shadow-xl md:p-9"
           style={{
@@ -96,8 +90,6 @@ function Login() {
           }}
         >
           <form onSubmit={handleLogin}>
-
-            {/* Email */}
             <div>
               <label
                 className="mb-2 block text-sm font-medium"
@@ -117,7 +109,6 @@ function Login() {
               />
             </div>
 
-            {/* Password */}
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between">
                 <label
@@ -157,33 +148,12 @@ function Login() {
               </div>
             </div>
 
-            {/* Remember Me */}
-            <div className="mt-5 flex items-center gap-3">
-              <input
-                id="remember"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(event) => setRememberMe(event.target.checked)}
-                className="h-4 w-4 accent-violet-500"
-              />
-
-              <label
-                htmlFor="remember"
-                className="cursor-pointer text-sm"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Remember me
-              </label>
-            </div>
-
-            {/* Error Message */}
             {error && (
               <p className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
                 {error}
               </p>
             )}
 
-            {/* Login Button */}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -193,7 +163,6 @@ function Login() {
             </button>
           </form>
 
-          {/* Divider */}
           <div className="my-7 flex items-center gap-4">
             <div
               className="h-px flex-1"
@@ -213,7 +182,6 @@ function Login() {
             />
           </div>
 
-          {/* Google Login */}
           <button
             type="button"
             className="flex w-full items-center justify-center gap-3 rounded-xl border py-3 font-medium transition hover:border-violet-500 hover:bg-violet-500/5"
@@ -226,7 +194,6 @@ function Login() {
             Continue with Google
           </button>
 
-          {/* Sign Up Link */}
           <p
             className="mt-8 text-center text-sm"
             style={{ color: "var(--text-secondary)" }}
@@ -241,7 +208,6 @@ function Login() {
           </p>
         </div>
 
-        {/* Bottom Text */}
         <p
           className="mt-8 text-center text-xs leading-relaxed"
           style={{ color: "var(--text-muted)" }}

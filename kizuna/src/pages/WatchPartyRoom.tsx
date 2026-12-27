@@ -168,9 +168,7 @@ type LoggedInUser = {
 
 function getLoggedInUser(): LoggedInUser | null {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     if (!savedUser) return null;
 

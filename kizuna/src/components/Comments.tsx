@@ -10,7 +10,10 @@ import {
   updateReply,
   deleteReply,
   toggleCommentLike,
+  getPosts,
 } from "../services/postService";
+
+import { createNotification } from "../services/notificationService";
 
 type CommentsProps = {
   postId: string;
@@ -25,9 +28,7 @@ type LoggedInUser = {
 
 function getLoggedInUser(): LoggedInUser | null {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     if (!savedUser) return null;
 
@@ -95,6 +96,54 @@ function Comments({ postId, comments }: CommentsProps) {
     return elapsedTime >= 0 && elapsedTime <= 20 * 60 * 1000;
   }
 
+  function notifyPostAuthor(
+    user: LoggedInUser,
+    message: string
+  ) {
+    try {
+      const post = getPosts().find((item) => item.id === postId);
+
+      if (!post) return;
+
+      createNotification({
+        recipientUsername: post.author.username,
+        actorUsername: user.username,
+        actorName: user.fullName || user.username,
+        ...(user.profileImage
+          ? { actorProfileImage: user.profileImage }
+          : {}),
+        type: "comment",
+        message,
+        targetId: postId,
+        targetType: "post",
+      });
+    } catch {
+      // Notification failure should not prevent the comment from being saved.
+    }
+  }
+
+  function notifyCommentAuthor(
+    user: LoggedInUser,
+    comment: CommentType
+  ) {
+    try {
+      createNotification({
+        recipientUsername: comment.author.username,
+        actorUsername: user.username,
+        actorName: user.fullName || user.username,
+        ...(user.profileImage
+          ? { actorProfileImage: user.profileImage }
+          : {}),
+        type: "reply",
+        message: "replied to your comment.",
+        targetId: comment.id,
+        targetType: "comment",
+      });
+    } catch {
+      // Notification failure should not prevent the reply from being saved.
+    }
+  }
+
   function handleAddComment() {
     if (!newComment.trim()) return;
 
@@ -123,6 +172,9 @@ function Comments({ postId, comments }: CommentsProps) {
       };
 
       addComment(postId, comment);
+
+      notifyPostAuthor(user, "commented on your post.");
+
       refreshPosts();
 
       setNewComment("");
@@ -182,6 +234,10 @@ function Comments({ postId, comments }: CommentsProps) {
         return;
       }
 
+      const originalComment = comments.find(
+        (comment) => comment.id === commentId
+      );
+
       const reply: CommentType = {
         id: crypto.randomUUID(),
         author: {
@@ -199,6 +255,11 @@ function Comments({ postId, comments }: CommentsProps) {
       };
 
       addReply(postId, commentId, reply);
+
+      if (originalComment) {
+        notifyCommentAuthor(user, originalComment);
+      }
+
       refreshPosts();
 
       setReplyContent("");

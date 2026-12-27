@@ -10,6 +10,8 @@ import {
   toggleLike,
 } from "../services/postService";
 
+import { createNotification } from "../services/notificationService";
+
 import {
   saveMediaFile,
   getMediaUrl,
@@ -20,19 +22,19 @@ type PostProps = {
   post: PostType;
 };
 
-function getLoggedInUsername(): string | null {
+type LoggedInUser = {
+  username: string;
+  fullName: string;
+  profileImage?: string;
+};
+
+function getLoggedInUser(): LoggedInUser | null {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     if (!savedUser) return null;
 
-    const user = JSON.parse(savedUser) as {
-      username: string;
-    };
-
-    return user.username || null;
+    return JSON.parse(savedUser) as LoggedInUser;
   } catch {
     return null;
   }
@@ -140,7 +142,9 @@ function Post({ post }: PostProps) {
     return () => window.clearTimeout(timeout);
   }, [heartPulse]);
 
-  const [currentUsername] = useState(getLoggedInUsername);
+  const [currentUser] = useState(getLoggedInUser);
+
+  const currentUsername = currentUser?.username ?? null;
 
   const isAuthor = currentUsername === post.author.username;
 
@@ -195,18 +199,34 @@ function Post({ post }: PostProps) {
   }, [post.media]);
 
   function handleLike() {
-    if (!currentUsername) {
+    if (!currentUser || !currentUsername) {
       setError("Please log in to like posts.");
       return;
     }
 
-    // Restart the heart animation on every interaction.
+    const isNewLike = !isLiked;
+
     setHeartPulse(false);
     window.requestAnimationFrame(() => {
       setHeartPulse(true);
     });
 
     toggleLike(post.id, currentUsername);
+
+    if (isNewLike) {
+      createNotification({
+        recipientUsername: post.author.username,
+        actorUsername: currentUser.username,
+        actorName: currentUser.fullName || currentUser.username,
+        ...(currentUser.profileImage
+          ? { actorProfileImage: currentUser.profileImage }
+          : {}),
+        type: "like",
+        message: "liked your post.",
+        targetId: post.id,
+        targetType: "post",
+      });
+    }
 
     window.dispatchEvent(new Event("kizunaPostsUpdated"));
     setError("");
@@ -642,10 +662,8 @@ function Post({ post }: PostProps) {
               transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
-            {/* Empty heart */}
             <span>♡</span>
 
-            {/* Animated filled heart */}
             <span
               aria-hidden="true"
               className="absolute inset-0 flex items-center justify-center text-pink-500"

@@ -1,16 +1,50 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  getRegisteredUsers,
+  type UserProfile,
+} from "../services/authService";
+import {
+  followUser,
+  unfollowUser,
+  isFollowing,
+  getFollowerCount,
+} from "../services/followService";
+import { createNotification } from "../services/notificationService";
 
 type TabIndicator = {
   left: number;
   width: number;
 };
 
+type LoggedInUser = UserProfile;
+
+function getLoggedInUser(): LoggedInUser | null {
+  try {
+    const savedUser = sessionStorage.getItem("kizunaUser");
+
+    return savedUser
+      ? (JSON.parse(savedUser) as LoggedInUser)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeUsername(username: string): string {
+  return username.trim().toLowerCase();
+}
+
 function Discover() {
   const [activeTab, setActiveTab] = useState("For You");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [currentUser] = useState<LoggedInUser | null>(getLoggedInUser);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [followingUsernames, setFollowingUsernames] = useState<string[]>([]);
+  const [followVersion, setFollowVersion] = useState(0);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -29,6 +63,57 @@ function Discover() {
     left: 0,
     width: 0,
   });
+
+  function loadPeople() {
+    const registeredUsers = getRegisteredUsers();
+
+    const uniqueUsers = registeredUsers.filter(
+      (user, index, array) =>
+        array.findIndex(
+          (item) =>
+            normalizeUsername(item.username) ===
+            normalizeUsername(user.username)
+        ) === index
+    );
+
+    setUsers(uniqueUsers);
+
+    if (currentUser) {
+      setFollowingUsernames(
+        uniqueUsers
+          .filter((user) =>
+            isFollowing(currentUser.username, user.username)
+          )
+          .map((user) => normalizeUsername(user.username))
+      );
+    } else {
+      setFollowingUsernames([]);
+    }
+
+    setFollowVersion((previous) => previous + 1);
+  }
+
+  useEffect(() => {
+    loadPeople();
+
+    const handleFollowUpdate = () => {
+      loadPeople();
+    };
+
+    window.addEventListener("storage", handleFollowUpdate);
+    window.addEventListener(
+      "kizunaFollowsUpdated",
+      handleFollowUpdate
+    );
+
+    return () => {
+      window.removeEventListener("storage", handleFollowUpdate);
+      window.removeEventListener(
+        "kizunaFollowsUpdated",
+        handleFollowUpdate
+      );
+    };
+  }, [currentUser?.username]);
 
   // Measure the active tab and move the sliding pill.
   useEffect(() => {
@@ -85,6 +170,86 @@ function Discover() {
       setIsSearchExpanded(false);
     }
   };
+
+  function handleFollowToggle(user: UserProfile) {
+    if (!currentUser) {
+      return;
+    }
+
+    const targetUsername = normalizeUsername(user.username);
+
+    const alreadyFollowing = followingUsernames.includes(targetUsername);
+
+    if (alreadyFollowing) {
+      const success = unfollowUser(
+        currentUser.username,
+        user.username
+      );
+
+      if (success) {
+        setFollowingUsernames((previous) =>
+          previous.filter(
+            (username) => username !== targetUsername
+          )
+        );
+
+        setFollowVersion((previous) => previous + 1);
+        window.dispatchEvent(new Event("kizunaFollowsUpdated"));
+      }
+
+      return;
+    }
+
+    const success = followUser(
+      currentUser.username,
+      user.username
+    );
+
+    if (!success) {
+      return;
+    }
+
+    setFollowingUsernames((previous) => [
+      ...previous,
+      targetUsername,
+    ]);
+
+    setFollowVersion((previous) => previous + 1);
+    window.dispatchEvent(new Event("kizunaFollowsUpdated"));
+
+    createNotification({
+      recipientUsername: user.username,
+      actorUsername: currentUser.username,
+      actorName: currentUser.fullName || currentUser.username,
+      ...(currentUser.profileImage
+        ? { actorProfileImage: currentUser.profileImage }
+        : {}),
+      type: "follow",
+      message: "started following you.",
+    });
+  }
+
+  const filteredUsers = users.filter((user) => {
+    if (
+      !currentUser ||
+      normalizeUsername(user.username) ===
+        normalizeUsername(currentUser.username)
+    ) {
+      return false;
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) return true;
+
+    return (
+      user.fullName.toLowerCase().includes(query) ||
+      user.username.toLowerCase().includes(query) ||
+      (user.bio || "").toLowerCase().includes(query) ||
+      (user.interests || "").toLowerCase().includes(query) ||
+      (user.location || "").toLowerCase().includes(query)
+    );
+  });
 
   const cardStyle = {
     background: "var(--bg-card)",
@@ -167,7 +332,6 @@ function Discover() {
                 : "none",
             }}
           >
-            {/* Search Icon */}
             <button
               type="button"
               onClick={() => setIsSearchExpanded(true)}
@@ -193,7 +357,6 @@ function Discover() {
               </svg>
             </button>
 
-            {/* Search Input */}
             <input
               ref={searchInputRef}
               type="text"
@@ -211,7 +374,6 @@ function Discover() {
               style={{ color: "var(--text-primary)" }}
             />
 
-            {/* Clear / Close Button */}
             <button
               type="button"
               onClick={() => {
@@ -257,7 +419,6 @@ function Discover() {
               borderColor: "var(--border)",
             }}
           >
-            {/* Animated Active Pill */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-all duration-800 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
@@ -300,7 +461,6 @@ function Discover() {
         {/* For You */}
         {activeTab === "For You" && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3 sm:gap-6">
-            {/* People */}
             <div
               className={`${cardClass} hover:border-violet-500/60`}
               style={cardStyle}
@@ -327,7 +487,6 @@ function Discover() {
               </button>
             </div>
 
-            {/* Communities */}
             <div
               className={`${cardClass} hover:border-blue-500/60`}
               style={cardStyle}
@@ -352,7 +511,6 @@ function Discover() {
               </Link>
             </div>
 
-            {/* Watch Parties */}
             <div
               className={`${cardClass} hover:border-pink-500/60`}
               style={cardStyle}
@@ -382,28 +540,167 @@ function Discover() {
         {/* People */}
         {activeTab === "People" && (
           <section>
-            <h2 className={sectionTitleClass} style={headingStyle}>
-              Discover People
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className={sectionTitleClass} style={headingStyle}>
+                  Discover People
+                </h2>
 
-            <p style={descriptionStyle}>
-              Meet new people, discover shared interests and grow your network.
-            </p>
+                <p style={descriptionStyle}>
+                  Meet new people, discover shared interests and grow your network.
+                </p>
+              </div>
 
-            <div
-              className="mt-8 rounded-2xl border p-8 text-center sm:p-10"
-              style={cardStyle}
-            >
-              <div className="text-4xl">👥</div>
-
-              <h3 className="mt-4 text-xl font-semibold" style={headingStyle}>
-                People discovery coming soon
-              </h3>
-
-              <p className="mt-3" style={descriptionStyle}>
-                Soon you'll discover people based on interests and connections.
+              <p className="text-sm" style={descriptionStyle}>
+                {filteredUsers.length}{" "}
+                {filteredUsers.length === 1 ? "person" : "people"}
               </p>
             </div>
+
+            {!currentUser ? (
+              <div
+                className="mt-8 rounded-2xl border p-8 text-center"
+                style={cardStyle}
+              >
+                <div className="text-4xl">🔐</div>
+                <h3 className="mt-4 text-xl font-semibold" style={headingStyle}>
+                  Log in to discover people
+                </h3>
+                <p className="mt-2" style={descriptionStyle}>
+                  Sign in to connect with other Kizuna users.
+                </p>
+                <Link
+                  to="/login"
+                  className="mt-5 inline-flex rounded-xl px-6 py-3 font-semibold text-white transition hover:opacity-90"
+                  style={{ background: "var(--accent)" }}
+                >
+                  Log In
+                </Link>
+              </div>
+            ) : filteredUsers.length > 0 ? (
+              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredUsers.map((user) => {
+                  const following = followingUsernames.includes(
+                    normalizeUsername(user.username)
+                  );
+
+                  return (
+                    <article
+                      key={user.username}
+                      className="rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+                      style={cardStyle}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div
+                          className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full text-2xl font-bold text-white"
+                          style={{ background: "var(--accent)" }}
+                        >
+                          {user.profileImage ? (
+                            <img
+                              src={user.profileImage}
+                              alt={user.fullName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            user.fullName.charAt(0).toUpperCase()
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3
+                            className="truncate text-lg font-semibold"
+                            style={headingStyle}
+                          >
+                            {user.fullName}
+                          </h3>
+                          <p className="truncate text-sm" style={descriptionStyle}>
+                            @{user.username}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p
+                        className="mt-4 min-h-12 text-sm leading-relaxed"
+                        style={descriptionStyle}
+                      >
+                        {user.bio || "This user hasn't added a bio yet."}
+                      </p>
+
+                      {user.location && (
+                        <p className="mt-3 truncate text-xs" style={descriptionStyle}>
+                          📍 {user.location}
+                        </p>
+                      )}
+
+                      {user.interests && (
+                        <p className="mt-2 line-clamp-2 text-xs" style={descriptionStyle}>
+                          Interests: {user.interests}
+                        </p>
+                      )}
+
+                      <div
+                        className="mt-5 flex items-center justify-between border-t pt-4"
+                        style={{ borderColor: "var(--border)" }}
+                      >
+                        <div>
+                          <p className="font-bold" style={headingStyle}>
+                            {getFollowerCount(user.username)}
+                          </p>
+                          <p className="text-xs" style={descriptionStyle}>
+                            Followers
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleFollowToggle(user)}
+                          className={`rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
+                            following
+                              ? "border hover:border-rose-400 hover:text-rose-500"
+                              : "text-white hover:opacity-90"
+                          }`}
+                          style={
+                            following
+                              ? {
+                                  borderColor: "var(--border)",
+                                  color: "var(--text-primary)",
+                                  background: "var(--bg-secondary)",
+                                }
+                              : {
+                                  background: "var(--accent)",
+                                  color: "#ffffff",
+                                }
+                          }
+                        >
+                          {following ? "Following" : "Follow"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                className="mt-8 rounded-2xl border p-8 text-center sm:p-10"
+                style={cardStyle}
+              >
+                <div className="text-4xl">
+                  {searchQuery.trim() ? "🔎" : "👥"}
+                </div>
+
+                <h3 className="mt-4 text-xl font-semibold" style={headingStyle}>
+                  {searchQuery.trim()
+                    ? "No matching people found"
+                    : "No other users yet"}
+                </h3>
+
+                <p className="mt-3" style={descriptionStyle}>
+                  {searchQuery.trim()
+                    ? "Try searching with another name, username or interest."
+                    : "When more people join Kizuna, you'll discover them here."}
+                </p>
+              </div>
+            )}
           </section>
         )}
 

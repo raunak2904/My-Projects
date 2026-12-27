@@ -30,20 +30,22 @@ import type { Conversation, Message } from "../types/message";
 
 function getCurrentUsername(): string {
   try {
-    const savedUser =
-      localStorage.getItem("kizunaUser") ||
-      sessionStorage.getItem("kizunaUser");
+    // Active login identity is stored per browser tab.
+    const savedUser = sessionStorage.getItem("kizunaUser");
 
     if (!savedUser) return "";
 
     try {
       const user = JSON.parse(savedUser);
 
-      return typeof user === "string"
-        ? user
-        : user?.username || "";
+      const username =
+        typeof user === "string" ? user : user?.username || "";
+
+      return typeof username === "string"
+        ? username.trim().toLowerCase()
+        : "";
     } catch {
-      return savedUser;
+      return savedUser.trim().toLowerCase();
     }
   } catch {
     return "";
@@ -92,12 +94,10 @@ function Messages() {
         (conversation) =>
           conversation.participants.some(
             (participant) =>
-              participant.toLowerCase() ===
-              currentUsername.toLowerCase()
+              participant.toLowerCase() === currentUsername
           ) &&
           !conversation.hiddenFor?.some(
-            (user) =>
-              user.toLowerCase() === currentUsername.toLowerCase()
+            (user) => user.toLowerCase() === currentUsername
           )
       ),
     [conversations, currentUsername]
@@ -140,8 +140,7 @@ function Messages() {
 
     return users.filter((user) => {
       const isNotCurrentUser =
-        user.username.toLowerCase() !==
-        currentUsername.toLowerCase();
+        user.username.toLowerCase() !== currentUsername;
 
       const matchesSearch =
         user.username.toLowerCase().includes(query) ||
@@ -156,8 +155,7 @@ function Messages() {
 
     return users.filter((user) => {
       const isNotCurrentUser =
-        user.username.toLowerCase() !==
-        currentUsername.toLowerCase();
+        user.username.toLowerCase() !== currentUsername;
 
       const matchesSearch =
         !query ||
@@ -176,8 +174,7 @@ function Messages() {
         conversation.participants.length === 2 &&
         conversation.participants.some(
           (participant) =>
-            participant.toLowerCase() ===
-            currentUsername.toLowerCase()
+            participant.toLowerCase() === currentUsername
         ) &&
         conversation.participants.some(
           (participant) =>
@@ -196,7 +193,7 @@ function Messages() {
         ...existingConversation,
         hiddenFor: (existingConversation.hiddenFor || []).filter(
           (username) =>
-            username.toLowerCase() !== currentUsername.toLowerCase()
+            username.toLowerCase() !== currentUsername
         ),
       };
 
@@ -281,7 +278,7 @@ function Messages() {
     return (
       selectedConversation.participants.find(
         (username) =>
-          username.toLowerCase() !== currentUsername.toLowerCase()
+          username.toLowerCase() !== currentUsername
       ) || ""
     );
   };
