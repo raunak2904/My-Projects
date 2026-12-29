@@ -2,6 +2,19 @@
 import type { Notification, NotificationType } from "../types/notification";
 
 const STORAGE_KEY = "kizunaNotifications";
+const PREFERENCES_STORAGE_KEY = "kizunaNotificationPreferences";
+
+export type NotificationPreferences = Record<NotificationType, boolean>;
+
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  follow: true,
+  like: true,
+  comment: true,
+  reply: true,
+  community: true,
+  message: true,
+  group_message: true,
+};
 
 function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
@@ -32,6 +45,69 @@ function getAllNotifications(): Notification[] {
 
 function saveAllNotifications(notifications: Notification[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+  notifyUpdate();
+}
+
+type StoredPreferences = Record<string, Partial<NotificationPreferences>>;
+
+function getAllPreferences(): StoredPreferences {
+  try {
+    const saved = localStorage.getItem(PREFERENCES_STORAGE_KEY);
+    if (!saved) return {};
+
+    const parsed: unknown = JSON.parse(saved);
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+
+    return parsed as StoredPreferences;
+  } catch {
+    return {};
+  }
+}
+
+export function getNotificationPreferences(
+  username: string
+): NotificationPreferences {
+  const target = normalizeUsername(username);
+
+  if (!target) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
+
+  const saved = getAllPreferences()[target] || {};
+
+  return {
+    follow: saved.follow ?? true,
+    like: saved.like ?? true,
+    comment: saved.comment ?? true,
+    reply: saved.reply ?? true,
+    community: saved.community ?? true,
+    message: saved.message ?? true,
+    group_message: saved.group_message ?? true,
+  };
+}
+
+export function updateNotificationPreference(
+  username: string,
+  type: NotificationType,
+  enabled: boolean
+): void {
+  const target = normalizeUsername(username);
+  if (!target) return;
+
+  const allPreferences = getAllPreferences();
+  const currentPreferences = getNotificationPreferences(target);
+
+  allPreferences[target] = {
+    ...currentPreferences,
+    [type]: enabled,
+  };
+
+  localStorage.setItem(
+    PREFERENCES_STORAGE_KEY,
+    JSON.stringify(allPreferences)
+  );
+
   notifyUpdate();
 }
 
@@ -80,6 +156,12 @@ export function createNotification(
     !actorUsername ||
     recipientUsername === actorUsername
   ) {
+    return null;
+  }
+
+  const preferences = getNotificationPreferences(recipientUsername);
+
+  if (!preferences[input.type]) {
     return null;
   }
 

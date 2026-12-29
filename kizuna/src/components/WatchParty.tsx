@@ -28,22 +28,14 @@ type PillPosition = {
 function getLoggedInUser(): UserProfile | null {
   try {
     const savedUser = sessionStorage.getItem("kizunaUser");
-
-    return savedUser
-      ? (JSON.parse(savedUser) as UserProfile)
-      : null;
+    return savedUser ? (JSON.parse(savedUser) as UserProfile) : null;
   } catch {
     return null;
   }
 }
 
-const primaryTextStyle = {
-  color: "var(--text-primary)",
-};
-
-const secondaryTextStyle = {
-  color: "var(--text-secondary)",
-};
+const primaryTextStyle = { color: "var(--text-primary)" };
+const secondaryTextStyle = { color: "var(--text-secondary)" };
 
 const surfaceStyle = {
   backgroundColor: "var(--bg-secondary)",
@@ -63,12 +55,40 @@ const emptyPillPosition: PillPosition = {
   top: 0,
 };
 
+const sourceOptions: {
+  value: WatchPartyVideoSource;
+  icon: string;
+  title: string;
+  description: string;
+  detail: string;
+}[] = [
+  {
+    value: "youtube",
+    icon: "▶",
+    title: "YouTube",
+    description: "Watch together",
+    detail: "Videos, live streams and more",
+  },
+  {
+    value: "google-drive",
+    icon: "☁",
+    title: "Google Drive",
+    description: "Your personal videos",
+    detail: "Share accessible Drive videos",
+  },
+  {
+    value: "website",
+    icon: "◎",
+    title: "Other Website",
+    description: "External video links",
+    detail: "Supported video URLs",
+  },
+];
+
 function WatchParty() {
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] =
-    useState<"create" | "join">("create");
-
+  const [activeTab, setActiveTab] = useState<"create" | "join">("create");
   const [videoSource, setVideoSource] =
     useState<WatchPartyVideoSource>("youtube");
 
@@ -82,17 +102,12 @@ function WatchParty() {
     useState<WatchPartyType | null>(null);
 
   const [errorMessage, setErrorMessage] = useState("");
+  const [copied, setCopied] = useState(false);
 
-  // Refs and positions for the two sliding pills.
   const tabContainerRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<
-    Record<string, HTMLButtonElement | null>
-  >({});
-
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sourceContainerRef = useRef<HTMLDivElement>(null);
-  const sourceRefs = useRef<
-    Record<string, HTMLButtonElement | null>
-  >({});
+  const sourceRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const [tabPill, setTabPill] =
     useState<PillPosition>(emptyPillPosition);
@@ -100,35 +115,8 @@ function WatchParty() {
   const [sourcePill, setSourcePill] =
     useState<PillPosition>(emptyPillPosition);
 
-  const sourceOptions: {
-    value: WatchPartyVideoSource;
-    icon: string;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      value: "youtube",
-      icon: "▶️",
-      title: "YouTube",
-      description: "Watch videos",
-    },
-    {
-      value: "google-drive",
-      icon: "☁️",
-      title: "Google Drive",
-      description: "Personal videos",
-    },
-    {
-      value: "website",
-      icon: "🌐",
-      title: "Other Website",
-      description: "Supported links",
-    },
-  ];
-
-  // Calculate the position and dimensions of a sliding pill.
   const getPillPosition = (
-    element: HTMLElement | null,
+    element: HTMLElement | null | undefined,
     container: HTMLElement | null
   ): PillPosition | null => {
     if (!element || !container) return null;
@@ -144,53 +132,41 @@ function WatchParty() {
     };
   };
 
-  // Update the Create / Join sliding pill.
   useEffect(() => {
-    const updateTabPill = () => {
-      const element = tabRefs.current[activeTab] ?? null;
-
+    const update = () => {
       const position = getPillPosition(
-        element,
+        tabRefs.current[activeTab] ?? null,
         tabContainerRef.current
       );
 
-      if (position) {
-        setTabPill(position);
-      }
+      if (position) setTabPill(position);
     };
 
-    const frame = requestAnimationFrame(updateTabPill);
-
-    window.addEventListener("resize", updateTabPill);
+    const frame = requestAnimationFrame(update);
+    window.addEventListener("resize", update);
 
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", updateTabPill);
+      window.removeEventListener("resize", update);
     };
   }, [activeTab]);
 
-  // Update the video source sliding pill.
   useEffect(() => {
-    const updateSourcePill = () => {
-      const element = sourceRefs.current[videoSource] ?? null;
-
+    const update = () => {
       const position = getPillPosition(
-        element,
+        sourceRefs.current[videoSource] ?? null,
         sourceContainerRef.current
       );
 
-      if (position) {
-        setSourcePill(position);
-      }
+      if (position) setSourcePill(position);
     };
 
-    const frame = requestAnimationFrame(updateSourcePill);
-
-    window.addEventListener("resize", updateSourcePill);
+    const frame = requestAnimationFrame(update);
+    window.addEventListener("resize", update);
 
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", updateSourcePill);
+      window.removeEventListener("resize", update);
     };
   }, [videoSource]);
 
@@ -238,6 +214,7 @@ function WatchParty() {
 
       setCreatedParty(newParty);
       setVideoUrl("");
+      setCopied(false);
     } catch {
       setErrorMessage(
         "Something went wrong while creating your party. Please try again."
@@ -288,6 +265,7 @@ function WatchParty() {
   const handleTabChange = (tab: "create" | "join") => {
     setActiveTab(tab);
     setErrorMessage("");
+    setJoinedParty(null);
   };
 
   const handleSourceChange = (source: WatchPartyVideoSource) => {
@@ -295,474 +273,618 @@ function WatchParty() {
     setErrorMessage("");
   };
 
+  const handleCopyCode = async () => {
+    if (!createdParty) return;
+
+    try {
+      await navigator.clipboard.writeText(createdParty.inviteCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setErrorMessage("Unable to copy the code. Please copy it manually.");
+    }
+  };
+
+  const renderError = () =>
+    errorMessage ? (
+      <div
+        role="alert"
+        className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-500"
+      >
+        <span aria-hidden="true">!</span>
+        <span>{errorMessage}</span>
+      </div>
+    ) : null;
+
   return (
     <section
-      className="min-h-screen px-4 py-16 transition-colors duration-300 sm:px-6 md:py-20"
+      className="relative min-h-screen overflow-hidden px-4 py-12 transition-colors duration-300 sm:px-6 md:py-16"
       style={{
         backgroundColor: "var(--bg-primary)",
         color: "var(--text-primary)",
       }}
     >
-      <div className="mx-auto max-w-6xl">
-        {/* Heading */}
-        <div className="mb-12 text-center">
-          <span className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-500">
-            Watch Together
-          </span>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[110px]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-[35%] h-72 w-72 rounded-full bg-blue-500/5 blur-[100px]"
+      />
+
+      <div className="relative mx-auto max-w-6xl">
+        <header className="mb-12 text-center">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-500">
+            <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
+            Kizuna Watch Party
+          </div>
 
           <h1
-            className="mt-4 text-4xl font-bold md:text-5xl"
+            className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl"
             style={primaryTextStyle}
           >
-            Every moment is better
-            <span className="block text-violet-500">
-              when shared.
+            Watch together.
+            <span className="mt-2 block bg-linear-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+              Feel closer.
             </span>
           </h1>
 
           <p
-            className="mx-auto mt-5 max-w-2xl"
+            className="mx-auto mt-5 max-w-xl text-sm leading-7 sm:text-base"
             style={secondaryTextStyle}
           >
-            Create a watch party, invite your friends and
-            enjoy your favourite videos together.
+            Bring your favourite people together. Create a room, share an
+            invitation and enjoy videos together.
           </p>
-        </div>
+        </header>
 
-        {/* Main Container */}
-        <div
-          className="mx-auto max-w-3xl rounded-2xl border p-5 shadow-xl transition-colors duration-300 sm:p-6 md:p-8"
-          style={surfaceStyle}
-        >
-          {/* Create / Join Tabs */}
-          <div
-            ref={tabContainerRef}
-            className="relative mb-8 grid grid-cols-2 gap-1 rounded-xl border p-1"
-            style={{
-              backgroundColor: "var(--bg-primary)",
-              borderColor: "var(--border)",
-            }}
+        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_300px]">
+          <main
+            className="min-w-0 rounded-3xl border p-5 shadow-2xl shadow-black/5 transition-colors duration-300 sm:p-7 md:p-9"
+            style={surfaceStyle}
           >
-            {/* Sliding Tab Pill */}
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute z-0 rounded-lg bg-violet-600 shadow-lg shadow-violet-600/20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              ref={tabContainerRef}
+              className="relative mb-8 grid grid-cols-2 gap-1 rounded-2xl border p-1.5"
               style={{
-                left: 0,
-                top: 0,
-                width: `${tabPill.width}px`,
-                height: `${tabPill.height}px`,
-                transform: `translate(${tabPill.left}px, ${tabPill.top}px)`,
-              }}
-            />
-
-            <button
-              ref={(element) => {
-                tabRefs.current.create = element;
-              }}
-              type="button"
-              onClick={() => handleTabChange("create")}
-              aria-pressed={activeTab === "create"}
-              className="relative z-10 rounded-lg py-3 font-semibold transition-colors duration-300 motion-reduce:transition-none"
-              style={{
-                color:
-                  activeTab === "create"
-                    ? "#ffffff"
-                    : "var(--text-secondary)",
+                backgroundColor: "var(--bg-primary)",
+                borderColor: "var(--border)",
               }}
             >
-              Create Party
-            </button>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute z-0 rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-600/20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{
+                  left: 0,
+                  top: 0,
+                  width: `${tabPill.width}px`,
+                  height: `${tabPill.height}px`,
+                  transform: `translate(${tabPill.left}px, ${tabPill.top}px)`,
+                }}
+              />
 
-            <button
-              ref={(element) => {
-                tabRefs.current.join = element;
-              }}
-              type="button"
-              onClick={() => handleTabChange("join")}
-              aria-pressed={activeTab === "join"}
-              className="relative z-10 rounded-lg py-3 font-semibold transition-colors duration-300 motion-reduce:transition-none"
-              style={{
-                color:
-                  activeTab === "join"
-                    ? "#ffffff"
-                    : "var(--text-secondary)",
-              }}
-            >
-              Join Party
-            </button>
-          </div>
+              <button
+                ref={(element) => {
+                  tabRefs.current.create = element;
+                }}
+                type="button"
+                onClick={() => handleTabChange("create")}
+                aria-pressed={activeTab === "create"}
+                className="relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
+                style={{
+                  color:
+                    activeTab === "create"
+                      ? "#ffffff"
+                      : "var(--text-secondary)",
+                }}
+              >
+                <span className="mr-2">＋</span>
+                Create a room
+              </button>
 
-          {/* Create Party */}
-          {activeTab === "create" && (
-            <div className="space-y-6">
-              <div>
-                <h2
-                  className="text-2xl font-bold"
-                  style={primaryTextStyle}
-                >
-                  Create a Watch Party
-                </h2>
+              <button
+                ref={(element) => {
+                  tabRefs.current.join = element;
+                }}
+                type="button"
+                onClick={() => handleTabChange("join")}
+                aria-pressed={activeTab === "join"}
+                className="relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
+                style={{
+                  color:
+                    activeTab === "join"
+                      ? "#ffffff"
+                      : "var(--text-secondary)",
+                }}
+              >
+                <span className="mr-2">↗</span>
+                Join a room
+              </button>
+            </div>
 
-                <p
-                  className="mt-2 text-sm"
-                  style={secondaryTextStyle}
-                >
-                  Choose where your video is hosted.
-                </p>
-              </div>
+            {activeTab === "create" && (
+              <div className="space-y-7">
+                <div>
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-500">
+                    Start something together
+                  </div>
 
-              {/* Video Source Selector */}
-              <div>
-                <label
-                  className="mb-3 block text-sm font-medium"
-                  style={secondaryTextStyle}
-                >
-                  Select video source
-                </label>
+                  <h2 className="text-2xl font-bold" style={primaryTextStyle}>
+                    Create your watch party
+                  </h2>
 
-                <div
-                  ref={sourceContainerRef}
-                  className="relative grid grid-cols-1 gap-3 sm:grid-cols-3"
-                >
-                  {/* Sliding Source Pill */}
+                  <p className="mt-2 text-sm" style={secondaryTextStyle}>
+                    Choose a video source and invite your friends.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    className="mb-3 block text-sm font-semibold"
+                    style={primaryTextStyle}
+                  >
+                    Where is your video hosted?
+                  </label>
+
                   <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute z-0 rounded-xl border border-violet-500 bg-violet-500/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                    style={{
-                      left: 0,
-                      top: 0,
-                      width: `${sourcePill.width}px`,
-                      height: `${sourcePill.height}px`,
-                      transform: `translate(${sourcePill.left}px, ${sourcePill.top}px)`,
-                    }}
-                  />
+                    ref={sourceContainerRef}
+                    className="relative grid grid-cols-1 gap-3 sm:grid-cols-3"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-0 rounded-2xl border border-cyan-500/60 bg-cyan-500/10 shadow-[0_0_25px_rgba(34,211,238,0.06)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                      style={{
+                        left: 0,
+                        top: 0,
+                        width: `${sourcePill.width}px`,
+                        height: `${sourcePill.height}px`,
+                        transform: `translate(${sourcePill.left}px, ${sourcePill.top}px)`,
+                      }}
+                    />
 
-                  {sourceOptions.map((source) => {
-                    const isSelected =
-                      videoSource === source.value;
+                    {sourceOptions.map((source) => {
+                      const selected = videoSource === source.value;
 
-                    return (
-                      <button
-                        key={source.value}
-                        ref={(element) => {
-                          sourceRefs.current[source.value] = element;
-                        }}
-                        type="button"
-                        onClick={() =>
-                          handleSourceChange(source.value)
-                        }
-                        aria-pressed={isSelected}
-                        className="relative z-10 rounded-xl border border-transparent p-4 text-left transition-colors duration-300 hover:border-violet-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 motion-reduce:transition-none"
-                        style={{
-                          backgroundColor: isSelected
-                            ? "transparent"
-                            : "var(--bg-primary)",
-                        }}
+                      return (
+                        <button
+                          key={source.value}
+                          ref={(element) => {
+                            sourceRefs.current[source.value] = element;
+                          }}
+                          type="button"
+                          onClick={() => handleSourceChange(source.value)}
+                          aria-pressed={selected}
+                          className="relative z-10 rounded-2xl border border-transparent p-4 text-left transition duration-300 hover:border-cyan-500/30 hover:bg-cyan-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 motion-reduce:transition-none"
+                          style={{
+                            backgroundColor: selected
+                              ? "transparent"
+                              : "var(--bg-primary)",
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl ${
+                                selected
+                                  ? "bg-cyan-500/15 text-cyan-500"
+                                  : "bg-black/5 dark:bg-white/5"
+                              }`}
+                            >
+                              {source.icon}
+                            </span>
+
+                            {selected && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-xs text-white">
+                                ✓
+                              </span>
+                            )}
+                          </div>
+
+                          <p
+                            className="mt-4 text-sm font-bold"
+                            style={primaryTextStyle}
+                          >
+                            {source.title}
+                          </p>
+
+                          <p
+                            className="mt-1 text-xs font-medium"
+                            style={secondaryTextStyle}
+                          >
+                            {source.description}
+                          </p>
+
+                          <p
+                            className="mt-2 text-[11px] leading-5"
+                            style={secondaryTextStyle}
+                          >
+                            {source.detail}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="videoUrl"
+                    className="mb-3 block text-sm font-semibold"
+                    style={primaryTextStyle}
+                  >
+                    Video link
+                  </label>
+
+                  <div
+                    className="flex items-center gap-3 rounded-2xl border px-4 transition focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/10"
+                    style={inputStyle}
+                  >
+                    <span className="text-lg text-cyan-500">↗</span>
+
+                    <input
+                      id="videoUrl"
+                      type="url"
+                      value={videoUrl}
+                      onChange={(event) => {
+                        setVideoUrl(event.target.value);
+                        setErrorMessage("");
+                        setCreatedParty(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") handleCreateParty();
+                      }}
+                      placeholder="Paste your video URL here..."
+                      className="min-w-0 flex-1 bg-transparent py-4 text-sm outline-none placeholder:text-gray-400"
+                    />
+                  </div>
+
+                  <p className="mt-2 text-xs" style={secondaryTextStyle}>
+                    Make sure your video is accessible to everyone in the
+                    party.
+                  </p>
+                </div>
+
+                {renderError()}
+
+                <button
+                  type="button"
+                  onClick={handleCreateParty}
+                  disabled={!videoUrl.trim()}
+                  className="group flex w-full items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-cyan-500 to-blue-600 py-4 font-semibold text-white shadow-lg shadow-cyan-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-600/25 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                >
+                  Create watch party
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">
+                    →
+                  </span>
+                </button>
+
+                {createdParty && (
+                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-5 sm:p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xl text-cyan-500">
+                        ✓
+                      </span>
+
+                      <div>
+                        <h3 className="font-bold" style={primaryTextStyle}>
+                          Your room is ready!
+                        </h3>
+                        <p className="text-xs" style={secondaryTextStyle}>
+                          Share this code with your friends.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="mt-5 rounded-2xl border p-5 text-center"
+                      style={{
+                        backgroundColor: "var(--bg-primary)",
+                        borderColor: "var(--border)",
+                      }}
+                    >
+                      <p
+                        className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+                        style={secondaryTextStyle}
                       >
-                        <span className="text-2xl">
-                          {source.icon}
-                        </span>
+                        Invitation code
+                      </p>
 
+                      <p className="mt-3 break-all text-3xl font-bold tracking-[0.18em] text-cyan-500 sm:text-4xl">
+                        {createdParty.inviteCode}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        className="mt-4 rounded-full border border-cyan-500/30 px-5 py-2 text-xs font-semibold text-cyan-500 transition hover:bg-cyan-500/10"
+                      >
+                        {copied ? "✓ Copied!" : "Copy invitation code"}
+                      </button>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                      <div
+                        className="rounded-xl p-3"
+                        style={{ backgroundColor: "var(--bg-primary)" }}
+                      >
+                        <p style={secondaryTextStyle}>Host</p>
                         <p
-                          className="mt-3 font-semibold"
+                          className="mt-1 font-semibold"
                           style={primaryTextStyle}
                         >
-                          {source.title}
+                          {createdParty.hostName}
                         </p>
+                      </div>
 
-                        <p
-                          className="mt-1 text-xs"
-                          style={secondaryTextStyle}
-                        >
-                          {source.description}
+                      <div
+                        className="rounded-xl p-3"
+                        style={{ backgroundColor: "var(--bg-primary)" }}
+                      >
+                        <p style={secondaryTextStyle}>Status</p>
+                        <p className="mt-1 font-semibold text-amber-500">
+                          Waiting
                         </p>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleEnterPartyRoom(createdParty)}
+                      className="mt-5 w-full rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 py-3.5 font-semibold text-white transition hover:brightness-110"
+                    >
+                      Enter watch party room →
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreatedParty(null);
+                        setErrorMessage("");
+                      }}
+                      className="mt-3 w-full rounded-xl border py-3 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/5"
+                      style={{
+                        borderColor: "var(--border)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      Create another party
+                    </button>
+                  </div>
+                )}
               </div>
+            )}
 
-              {/* Video URL */}
-              <div>
-                <label
-                  htmlFor="videoUrl"
-                  className="mb-2 block text-sm font-medium"
-                  style={secondaryTextStyle}
-                >
-                  Video URL
-                </label>
+            {activeTab === "join" && (
+              <div className="space-y-7">
+                <div>
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-500">
+                    Your friends are waiting
+                  </div>
 
-                <input
-                  id="videoUrl"
-                  type="url"
-                  value={videoUrl}
-                  onChange={(e) => {
-                    setVideoUrl(e.target.value);
-                    setErrorMessage("");
-                  }}
-                  placeholder="Paste your video link here..."
-                  className="w-full rounded-xl border px-4 py-3 outline-none transition placeholder:text-gray-400 focus:border-violet-500"
-                  style={inputStyle}
-                />
+                  <h2 className="text-2xl font-bold" style={primaryTextStyle}>
+                    Join a watch party
+                  </h2>
 
-                <p
-                  className="mt-2 text-xs"
-                  style={secondaryTextStyle}
-                >
-                  Make sure your video is accessible to your party members.
-                </p>
-              </div>
-
-              {/* Create Error */}
-              {errorMessage && (
-                <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
-                  {errorMessage}
-                </p>
-              )}
-
-              {/* Create Button */}
-              <button
-                type="button"
-                onClick={handleCreateParty}
-                disabled={!videoUrl.trim()}
-                className="w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Create Watch Party
-              </button>
-
-              {/* Created Party Details */}
-              {createdParty && (
-                <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-5">
-                  <h3 className="text-lg font-bold text-green-600 dark:text-green-400">
-                    Watch Party Created Successfully!
-                  </h3>
-
-                  <p
-                    className="mt-2 text-sm"
-                    style={secondaryTextStyle}
-                  >
-                    Share this invitation code with your friends.
+                  <p className="mt-2 text-sm" style={secondaryTextStyle}>
+                    Enter the invitation code your friend shared with you.
                   </p>
+                </div>
 
-                  <div
-                    className="mt-4 rounded-lg border p-4 text-center"
-                    style={{
-                      backgroundColor: "var(--bg-primary)",
-                      borderColor: "var(--border)",
-                    }}
-                  >
-                    <p
-                      className="text-xs uppercase tracking-wider"
-                      style={secondaryTextStyle}
-                    >
-                      Invitation Code
-                    </p>
-
-                    <p
-                      className="mt-2 text-3xl font-bold tracking-[0.2em]"
-                      style={primaryTextStyle}
-                    >
-                      {createdParty.inviteCode}
-                    </p>
+                <div
+                  className="rounded-2xl border p-5 sm:p-7"
+                  style={{
+                    backgroundColor: "var(--bg-primary)",
+                    borderColor: "var(--border)",
+                  }}
+                >
+                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-2xl text-cyan-500">
+                    ↗
                   </div>
 
-                  <div
-                    className="mt-4 space-y-2 text-sm"
-                    style={secondaryTextStyle}
+                  <label
+                    htmlFor="partyCode"
+                    className="mb-3 block text-sm font-semibold"
+                    style={primaryTextStyle}
                   >
-                    <p>
-                      Host:{" "}
-                      <span
-                        className="font-medium"
-                        style={primaryTextStyle}
-                      >
-                        {createdParty.hostName}
-                      </span>
-                    </p>
+                    Invitation code
+                  </label>
 
-                    <p>
-                      Source:{" "}
-                      <span
-                        className="font-medium"
-                        style={primaryTextStyle}
-                      >
-                        {createdParty.videoSource}
-                      </span>
-                    </p>
-
-                    <p>
-                      Status:{" "}
-                      <span className="font-medium text-amber-500">
-                        Waiting
-                      </span>
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleEnterPartyRoom(createdParty)}
-                    className="mt-5 w-full rounded-xl bg-violet-600 py-3 font-semibold text-white transition hover:bg-violet-500"
-                  >
-                    Enter Watch Party Room →
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreatedParty(null);
+                  <input
+                    id="partyCode"
+                    type="text"
+                    value={partyCode}
+                    onChange={(event) => {
+                      setPartyCode(event.target.value.toUpperCase());
+                      setJoinedParty(null);
                       setErrorMessage("");
                     }}
-                    className="mt-3 w-full rounded-lg border py-2.5 text-sm font-medium transition hover:brightness-95"
-                    style={{
-                      borderColor: "var(--border)",
-                      color: "var(--text-secondary)",
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") handleJoinParty();
                     }}
-                  >
-                    Create Another Party
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                    placeholder="Enter your party code"
+                    autoComplete="off"
+                    className="w-full rounded-xl border px-4 py-4 text-center text-lg font-bold uppercase tracking-[0.2em] outline-none transition placeholder:text-xs placeholder:font-normal placeholder:tracking-normal focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/10"
+                    style={inputStyle}
+                  />
 
-          {/* Join Party */}
-          {activeTab === "join" && (
-            <div className="space-y-6">
-              <div>
-                <h2
-                  className="text-2xl font-bold"
-                  style={primaryTextStyle}
-                >
-                  Join a Watch Party
-                </h2>
-
-                <p
-                  className="mt-2 text-sm"
-                  style={secondaryTextStyle}
-                >
-                  Enter the invitation code shared by your friend.
-                </p>
-              </div>
-
-              {/* Invitation Code */}
-              <div>
-                <label
-                  htmlFor="partyCode"
-                  className="mb-2 block text-sm font-medium"
-                  style={secondaryTextStyle}
-                >
-                  Party invitation code
-                </label>
-
-                <input
-                  id="partyCode"
-                  type="text"
-                  value={partyCode}
-                  onChange={(e) => {
-                    setPartyCode(e.target.value);
-                    setJoinedParty(null);
-                    setErrorMessage("");
-                  }}
-                  placeholder="Enter party code..."
-                  className="w-full rounded-xl border px-4 py-3 outline-none transition placeholder:text-gray-400 focus:border-violet-500"
-                  style={inputStyle}
-                />
-              </div>
-
-              {/* Join Error */}
-              {errorMessage && (
-                <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
-                  {errorMessage}
-                </p>
-              )}
-
-              {/* Join Button */}
-              <button
-                type="button"
-                onClick={handleJoinParty}
-                disabled={!partyCode.trim()}
-                className="w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Join Watch Party
-              </button>
-
-              {/* Found Party Details */}
-              {joinedParty && (
-                <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-5">
-                  <h3 className="text-lg font-bold text-green-600 dark:text-green-400">
-                    Watch Party Found!
-                  </h3>
-
-                  <p
-                    className="mt-2 text-sm"
-                    style={secondaryTextStyle}
-                  >
-                    We found the party associated with this invitation code.
+                  <p className="mt-3 text-xs" style={secondaryTextStyle}>
+                    Invitation codes are shared by the person hosting the
+                    party.
                   </p>
-
-                  <div
-                    className="mt-4 space-y-3 text-sm"
-                    style={secondaryTextStyle}
-                  >
-                    <p>
-                      Host:{" "}
-                      <span
-                        className="font-medium"
-                        style={primaryTextStyle}
-                      >
-                        {joinedParty.hostName}
-                      </span>
-                    </p>
-
-                    <p>
-                      Invitation Code:{" "}
-                      <span
-                        className="font-semibold"
-                        style={primaryTextStyle}
-                      >
-                        {joinedParty.inviteCode}
-                      </span>
-                    </p>
-
-                    <p>
-                      Video Source:{" "}
-                      <span
-                        className="font-medium"
-                        style={primaryTextStyle}
-                      >
-                        {joinedParty.videoSource}
-                      </span>
-                    </p>
-
-                    <p>
-                      Party Status:{" "}
-                      <span className="font-medium text-amber-500">
-                        {joinedParty.status}
-                      </span>
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleEnterPartyRoom(joinedParty)}
-                    className="mt-5 w-full rounded-xl bg-violet-600 py-3 font-semibold text-white transition hover:bg-violet-500"
-                  >
-                    Enter Watch Party Room →
-                  </button>
                 </div>
-              )}
+
+                {renderError()}
+
+                <button
+                  type="button"
+                  onClick={handleJoinParty}
+                  disabled={!partyCode.trim()}
+                  className="group flex w-full items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-cyan-500 to-blue-600 py-4 font-semibold text-white shadow-lg shadow-cyan-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                >
+                  Find watch party
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">
+                    →
+                  </span>
+                </button>
+
+                {joinedParty && (
+                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-5 sm:p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xl text-cyan-500">
+                        ✓
+                      </span>
+
+                      <div>
+                        <h3 className="font-bold" style={primaryTextStyle}>
+                          Party found!
+                        </h3>
+                        <p className="text-xs" style={secondaryTextStyle}>
+                          You're ready to enter the room.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      className="mt-5 space-y-4 rounded-xl border p-4 text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-primary)",
+                        borderColor: "var(--border)",
+                      }}
+                    >
+                      <div className="flex justify-between gap-3">
+                        <span style={secondaryTextStyle}>Host</span>
+                        <span
+                          className="font-semibold"
+                          style={primaryTextStyle}
+                        >
+                          {joinedParty.hostName}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-3">
+                        <span style={secondaryTextStyle}>Invitation code</span>
+                        <span
+                          className="font-semibold tracking-wider"
+                          style={primaryTextStyle}
+                        >
+                          {joinedParty.inviteCode}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-3">
+                        <span style={secondaryTextStyle}>Video source</span>
+                        <span
+                          className="font-semibold"
+                          style={primaryTextStyle}
+                        >
+                          {sourceOptions.find(
+                            (source) => source.value === joinedParty.videoSource
+                          )?.title ?? joinedParty.videoSource}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-3">
+                        <span style={secondaryTextStyle}>Party status</span>
+                        <span className="font-semibold capitalize text-amber-500">
+                          {joinedParty.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleEnterPartyRoom(joinedParty)}
+                      className="mt-5 w-full rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 py-3.5 font-semibold text-white transition hover:brightness-110"
+                    >
+                      Enter watch party room →
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          <aside className="space-y-5">
+            <div
+              className="overflow-hidden rounded-3xl border p-6"
+              style={surfaceStyle}
+            >
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-2xl text-cyan-500">
+                ◉
+              </div>
+
+              <h3 className="text-lg font-bold" style={primaryTextStyle}>
+                Better together
+              </h3>
+
+              <p className="mt-2 text-sm leading-6" style={secondaryTextStyle}>
+                Turn a simple video into a shared moment with the people who
+                matter.
+              </p>
+
+              <div className="mt-6 space-y-4">
+                {[
+                  {
+                    number: "01",
+                    title: "Create your room",
+                    description: "Choose a video and create a party.",
+                  },
+                  {
+                    number: "02",
+                    title: "Invite your people",
+                    description: "Share your unique invitation code.",
+                  },
+                  {
+                    number: "03",
+                    title: "Enjoy together",
+                    description: "Enter the room and start watching.",
+                  },
+                ].map((step) => (
+                  <div key={step.number} className="flex gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-xs font-bold text-cyan-500">
+                      {step.number}
+                    </span>
+
+                    <div>
+                      <p
+                        className="text-sm font-semibold"
+                        style={primaryTextStyle}
+                      >
+                        {step.title}
+                      </p>
+
+                      <p
+                        className="mt-1 text-xs leading-5"
+                        style={secondaryTextStyle}
+                      >
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          )}
+
+            <div className="rounded-3xl border border-cyan-500/20 bg-linear-to-br from-cyan-500/10 to-blue-500/5 p-6">
+              <div className="flex items-center gap-2 text-cyan-500">
+                <span>✦</span>
+                <span className="text-xs font-bold uppercase tracking-widest">
+                  A little reminder
+                </span>
+              </div>
+
+              <p className="mt-3 text-sm leading-6" style={primaryTextStyle}>
+                Your videos stay on their original platforms. Kizuna brings
+                everyone together.
+              </p>
+            </div>
+          </aside>
         </div>
 
-        {/* Footer Information */}
-        <p
-          className="mt-8 text-center text-sm"
-          style={secondaryTextStyle}
-        >
-          Your videos stay on their original platforms.
-          Kizuna brings everyone together.
+        <p className="mt-10 text-center text-xs" style={secondaryTextStyle}>
+          Made for moments worth sharing.{" "}
+          <span className="text-cyan-500">♥</span>
         </p>
       </div>
     </section>

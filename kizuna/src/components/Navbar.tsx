@@ -377,7 +377,7 @@ function Navbar() {
                   </Link>
 
                   <Link
-                    to="/profile"
+                    to="/settings"
                     onClick={() => setIsProfileMenuOpen(false)}
                     className="block rounded-xl px-4 py-3 text-sm transition hover:bg-black/5"
                     style={{ color: "var(--text-primary)" }}

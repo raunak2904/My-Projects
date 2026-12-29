@@ -14,6 +14,7 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import EditProfile from "./pages/EditProfile";
 import Messages from "./pages/Messages";
 import Notifications from "./pages/Notifications";
+import Settings from "./pages/Settings";
 
 function App() {
   return (
@@ -39,9 +40,10 @@ function App() {
           <Route path="/messages" element={<Messages />} />
           <Route path="/notifications" element={<Notifications />} />
 
-          {/* Profile routes */}
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:username" element={<Profile />} />
+
+          <Route path="/settings/*" element={<Settings />} />
 
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
