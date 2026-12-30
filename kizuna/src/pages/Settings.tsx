@@ -1,67 +1,57 @@
 
-import { Link } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 
-type SettingIconName =
-  | "profile"
-  | "bell"
-  | "privacy"
-  | "star"
-  | "blocked"
-  | "story"
-  | "message"
-  | "mention"
-  | "comment"
-  | "share"
-  | "shield"
-  | "hidden";
+import NotificationsSettings from "./settings/NotificationsSettings";
+import MessageSettings from "./settings/MessageSettings";
+import SettingsPlaceholder from "./settings/SettingsPlaceholder";
+import ProfilePrivacy from "./settings/ProfilePrivacy";
+import CloseFriends from "./settings/CloseFriends";
+import BlockedUsers from "./settings/BlockedUsers";
+import Storysettings from "./settings/StorySettings";
 
-type SettingItem = {
-  title: string;
-  icon: SettingIconName;
-  path?: string;
-  status?: string;
-};
+import AboutUs from "./settings/AboutUs";
+import PrivacyPolicy from "./settings/PrivacyPolicy";
+import TermsOfService from "./settings/TermsOfService";
+import Contact from "./settings/Contact";
 
-type SettingGroup = {
-  title: string;
-  items: SettingItem[];
-};
-
-function getLoggedInUser() {
-  try {
-    const savedUser = sessionStorage.getItem("kizunaUser");
-    return savedUser ? JSON.parse(savedUser) : null;
-  } catch {
-    return null;
-  }
-}
-
-const settingsGroups: SettingGroup[] = [
+const settingsGroups = [
   {
     title: "General",
     items: [
       {
         title: "Edit profile",
-        icon: "profile",
+        description: "Manage your personal information.",
         path: "/edit-profile",
       },
       {
         title: "Notifications",
-        icon: "bell",
-        path: "/notifications",
+        description: "Choose what notifications you receive.",
+        path: "/settings/notifications",
       },
     ],
   },
   {
     title: "Who can see your content",
     items: [
-      { title: "Profile privacy", icon: "privacy", status: "Coming soon" },
-      { title: "Close Friends", icon: "star", status: "Coming soon" },
-      { title: "Blocked", icon: "blocked", status: "Coming soon" },
+      {
+        title: "Profile privacy",
+        description: "Control who can see your profile.",
+        path: "/settings/profile-privacy",
+      },
+      {
+        title: "Close Friends",
+        description: "Manage your Close Friends list.",
+        path: "/settings/close-friends",
+      },
+      {
+        title: "Blocked users",
+        description: "Manage accounts you've blocked.",
+        path: "/settings/blocked-users",
+      },
       {
         title: "Story, live and location",
-        icon: "story",
-        status: "Coming soon",
+        description: "Manage your story and location visibility.",
+        path: "/settings/story",
       },
     ],
   },
@@ -70,289 +60,145 @@ const settingsGroups: SettingGroup[] = [
     items: [
       {
         title: "Messages and story replies",
-        icon: "message",
-        status: "Coming soon",
+        description: "Control who can message and reply to you.",
+        path: "/settings/messages",
       },
-      { title: "Tags and mentions", icon: "mention", status: "Coming soon" },
-      { title: "Comments", icon: "comment", status: "Coming soon" },
-      { title: "Sharing", icon: "share", status: "Coming soon" },
-      { title: "Restricted", icon: "shield", status: "Coming soon" },
-      { title: "Hidden Words", icon: "hidden", status: "Coming soon" },
+      {
+        title: "Tags and mentions",
+        description: "Choose who can tag or mention you.",
+        path: "/settings/tags-and-mentions",
+      },
+      {
+        title: "Comments",
+        description: "Manage who can comment on your content.",
+        path: "/settings/comments",
+      },
+      {
+        title: "Sharing",
+        description: "Manage sharing permissions.",
+        path: "/settings/sharing",
+      },
+      {
+        title: "Restricted users",
+        description: "Manage restricted accounts.",
+        path: "/settings/restricted-users",
+      },
+    ],
+  },
+  {
+    title: "About Kizuna",
+    items: [
+      {
+        title: "About Us",
+        description: "Learn about Kizuna and our vision.",
+        path: "/settings/about-us",
+      },
+      {
+        title: "Privacy Policy",
+        description: "Understand how Kizuna handles your information.",
+        path: "/settings/privacy-policy",
+      },
+      {
+        title: "Terms of Service",
+        description: "Read the terms for using Kizuna.",
+        path: "/settings/terms-of-service",
+      },
+      {
+        title: "Contact",
+        description: "Get in touch with the Kizuna team.",
+        path: "/settings/contact",
+      },
     ],
   },
 ];
 
-function SettingIcon({ name }: { name: SettingIconName }) {
-  const commonProps = {
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.7,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-
+function SettingsHome() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-[19px] w-[19px]"
-      {...commonProps}
-      aria-hidden="true"
-    >
-      {name === "profile" && (
-        <>
-          <circle cx="9" cy="8" r="3.5" />
-          <path d="M2.8 20c.4-3.4 2.6-5.3 6.2-5.3 1.4 0 2.5.3 3.4.9" />
-          <path d="M17 13v7m-3.5-3.5h7" />
-        </>
-      )}
-
-      {name === "bell" && (
-        <>
-          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-          <path d="M10 21h4" />
-        </>
-      )}
-
-      {name === "privacy" && (
-        <>
-          <rect x="4" y="10" width="16" height="11" rx="2" />
-          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-        </>
-      )}
-
-      {name === "star" && (
-        <path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 3Z" />
-      )}
-
-      {name === "blocked" && (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m5.6 5.6 12.8 12.8" />
-        </>
-      )}
-
-      {name === "story" && (
-        <>
-          <path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
-          <path d="m19 3 .7 2.3L22 6l-2.3.7L19 9l-.7-2.3L16 6l2.3-.7L19 3Z" />
-        </>
-      )}
-
-      {name === "message" && (
-        <path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.9L3 21l1.5-4.3A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" />
-      )}
-
-      {name === "mention" && (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M16 12v2a2 2 0 0 0 4 0v-2a8 8 0 1 0-3 6.2" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      )}
-
-      {name === "comment" && (
-        <path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.9L3 21l1.5-4.3A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" />
-      )}
-
-      {name === "share" && (
-        <>
-          <circle cx="18" cy="5" r="3" />
-          <circle cx="6" cy="12" r="3" />
-          <circle cx="18" cy="19" r="3" />
-          <path d="m8.7 10.5 6.6-4m-6.6 7 6.6 4" />
-        </>
-      )}
-
-      {name === "shield" && (
-        <path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z" />
-      )}
-
-      {name === "hidden" && (
-        <>
-          <path d="M3 3 21 21" />
-          <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-          <path d="M9.9 5.2A11 11 0 0 1 12 5c5.5 0 9 7 9 7a15 15 0 0 1-3.1 4.1" />
-          <path d="M6.2 6.3C4.1 7.8 3 12 3 12s3.5 7 9 7c.9 0 1.7-.2 2.5-.5" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-function Settings() {
-  const user = getLoggedInUser();
-
-  return (
-    <main
-      className="min-h-screen px-4 py-8 sm:px-6 sm:py-12"
-      style={{
-        background: "var(--bg-primary)",
-        color: "var(--text-primary)",
-      }}
-    >
+    <main className="min-h-screen px-4 py-10 sm:px-8">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-9">
-          <p
-            className="mb-2 text-xs font-semibold uppercase tracking-[0.2em]"
-            style={{ color: "var(--accent)" }}
-          >
+        <div className="mb-10">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-500">
             Your account
           </p>
 
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             Settings
           </h1>
 
-          <p
-            className="mt-2 text-sm"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Manage your privacy, preferences and interactions.
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Manage your account, privacy and preferences.
           </p>
-        </header>
-
-        <div
-          className="mb-9 flex items-center gap-3 rounded-2xl border p-4"
-          style={{
-            background: "var(--bg-card)",
-            borderColor: "var(--border)",
-          }}
-        >
-          {user?.profileImage ? (
-            <img
-              src={user.profileImage}
-              alt=""
-              className="h-12 w-12 rounded-full object-cover"
-            />
-          ) : (
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-white"
-              style={{ background: "var(--accent)" }}
-            >
-              {user?.fullName?.charAt(0)?.toUpperCase() || "U"}
-            </div>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">
-              {user?.fullName || "Kizuna User"}
-            </p>
-            <p
-              className="mt-0.5 truncate text-xs"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              @{user?.username || "username"}
-            </p>
-          </div>
-
-          <Link
-            to="/profile"
-            className="rounded-lg px-3 py-2 text-xs font-semibold transition hover:bg-black/5 dark:hover:bg-white/5"
-            style={{ color: "var(--accent)" }}
-          >
-            View profile
-          </Link>
         </div>
 
-        <div className="space-y-9">
+        <div className="space-y-10">
           {settingsGroups.map((group) => (
             <section key={group.title}>
-              <h2
-                className="mb-3 px-1 text-xs font-bold uppercase tracking-[0.13em]"
-                style={{ color: "var(--text-secondary)" }}
-              >
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
                 {group.title}
               </h2>
 
-              <div
-                className="overflow-hidden rounded-2xl border"
-                style={{
-                  background: "var(--bg-card)",
-                  borderColor: "var(--border)",
-                }}
-              >
-                {group.items.map((item, index) => {
-                  const content = (
-                    <div
-                      className={`flex min-h-[58px] items-center gap-3 px-4 py-3 transition-colors ${
-                        item.path
-                          ? "hover:bg-black/[0.035] dark:hover:bg-white/[0.045]"
-                          : "cursor-default"
-                      }`}
-                    >
-                      <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                        style={{
-                          color: "var(--text-secondary)",
-                          background: "var(--bg-primary)",
-                        }}
-                      >
-                        <SettingIcon name={item.icon} />
-                      </span>
-
-                      <span className="min-w-0 flex-1 text-sm font-medium">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                {group.items.map((item, index) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`group flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 ${
+                      index !== group.items.length - 1
+                        ? "border-b border-slate-100 dark:border-slate-800"
+                        : ""
+                    }`}
+                  >
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                         {item.title}
-                      </span>
+                      </h3>
 
-                      {item.status ? (
-                        <span
-                          className="text-[10px] font-medium"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          {item.status}
-                        </span>
-                      ) : (
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 shrink-0"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          aria-hidden="true"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          <path
-                            d="m9 18 6-6-6-6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      )}
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {item.description}
+                      </p>
                     </div>
-                  );
 
-                  return (
-                    <div key={item.title}>
-                      {item.path ? (
-                        <Link to={item.path} className="block">
-                          {content}
-                        </Link>
-                      ) : (
-                        content
-                      )}
-
-                      {index !== group.items.length - 1 && (
-                        <div
-                          className="mx-4 border-t"
-                          style={{ borderColor: "var(--border)" }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                    <span className="text-xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-violet-500">
+                      →
+                    </span>
+                  </Link>
+                ))}
               </div>
             </section>
           ))}
         </div>
-
-        <footer
-          className="mt-12 pb-5 text-center text-xs"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Kizuna · Your space, your connections.
-        </footer>
       </div>
     </main>
+  );
+}
+
+function Settings() {
+  return (
+    <Routes>
+      <Route index element={<SettingsHome />} />
+
+      <Route path="notifications" element={<NotificationsSettings />} />
+      <Route path="messages" element={<MessageSettings />} />
+      <Route path="profile-privacy" element={<ProfilePrivacy />} />
+      <Route path="close-friends" element={<CloseFriends />} />
+      <Route path="blocked-users" element={<BlockedUsers />} />
+      <Route path="story" element={<Storysettings />} />
+
+      <Route path="about-us" element={<AboutUs />} />
+      <Route path="privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="terms-of-service" element={<TermsOfService />} />
+      <Route path="contact" element={<Contact />} />
+
+      <Route
+        path="*"
+        element={
+          <SettingsPlaceholder
+            title="Settings"
+            description="This setting is coming soon."
+          />
+        }
+      />
+    </Routes>
   );
 }
 

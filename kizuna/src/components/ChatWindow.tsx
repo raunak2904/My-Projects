@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ChangeEvent, MouseEvent } from "react";
 import type { Message, Conversation } from "../types/message";
@@ -10,6 +9,7 @@ import {
   demoteGroupAdmin,
   leaveGroupConversation,
 } from "../services/messageService";
+import { hasBlockingRelationship } from "../services/blockedUserService";
 
 type TabIndicator = {
   left: number;
@@ -100,10 +100,20 @@ function ChatWindow({
       const isCurrentUser =
         username.toLowerCase() === currentUsername.toLowerCase();
 
+      const hasBlockedRelationship = hasBlockingRelationship(
+        currentUsername,
+        username
+      );
+
       const matchesSearch =
         !query || username.toLowerCase().includes(query);
 
-      return !alreadyMember && !isCurrentUser && matchesSearch;
+      return (
+        !alreadyMember &&
+        !isCurrentUser &&
+        !hasBlockedRelationship &&
+        matchesSearch
+      );
     });
   }, [availableUsernames, conversation, currentUsername, memberSearch]);
 

@@ -6,7 +6,6 @@ import Watch from "./pages/Watch";
 import WatchPartyRoom from "./pages/WatchPartyRoom";
 import Discover from "./pages/Discover";
 import Communities from "./pages/Communities";
-import Footer from "./components/Footer";
 import Profile from "./pages/Profile";
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
@@ -51,8 +50,6 @@ function App() {
           <Route path="/edit-profile" element={<EditProfile />} />
         </Routes>
       </main>
-
-      <Footer />
     </div>
   );
 }

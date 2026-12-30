@@ -1,5 +1,6 @@
 
 import type { Message, Conversation } from "../types/message";
+import { hasBlockingRelationship, isUserBlocked } from "./blockedUserService";
 
 const CONVERSATIONS_KEY = "kizunaConversations";
 const MESSAGES_KEY = "kizunaMessages";
@@ -36,7 +37,7 @@ function saveConversations(conversations: Conversation[]): void {
 }
 
 function sameUsername(first: string, second: string): boolean {
-  return first.toLowerCase() === second.toLowerCase();
+  return first.trim().toLowerCase() === second.trim().toLowerCase();
 }
 
 function isHiddenForUser(
@@ -55,6 +56,26 @@ function isDeletedForUser(
   return message.deletedFor?.some((user) =>
     sameUsername(user, username)
   ) ?? false;
+}
+
+/**
+ * A blocked sender's personal messages are hidden from the blocker.
+ * Group messages are deliberately excluded from this rule.
+ */
+function isBlockedDirectMessageForUser(
+  message: Message,
+  username: string,
+  conversation?: Conversation
+): boolean {
+  if (!username || !message.senderUsername) return false;
+
+  if (conversation?.type === "group") return false;
+
+  if (sameUsername(message.senderUsername, username)) {
+    return false;
+  }
+
+  return isUserBlocked(username, message.senderUsername);
 }
 
 function findGroupConversation(
@@ -118,16 +139,36 @@ function ensureGroupCreator(
   }
 }
 
+/* --------------------------------------------------
+   MESSAGE RETRIEVAL
+-------------------------------------------------- */
+
 export function getMessages(
   conversationId: string,
   username?: string
 ): Message[] {
+  const conversation = getConversations().find(
+    (item) => item.id === conversationId
+  );
+
   return readMessages()
     .filter((message) => {
       if (message.conversationId !== conversationId) return false;
 
-      if (username && isDeletedForUser(message, username)) {
-        return false;
+      if (username) {
+        if (isDeletedForUser(message, username)) {
+          return false;
+        }
+
+        if (
+          isBlockedDirectMessageForUser(
+            message,
+            username,
+            conversation
+          )
+        ) {
+          return false;
+        }
       }
 
       return true;
@@ -138,6 +179,10 @@ export function getMessages(
         new Date(b.createdAt).getTime()
     );
 }
+
+/* --------------------------------------------------
+   CONVERSATION PREVIEW
+-------------------------------------------------- */
 
 export function getConversationPreview(
   conversation: Conversation,
@@ -155,7 +200,21 @@ export function getConversationPreview(
   }
 
   const visibleMessages = conversationMessages
-    .filter((message) => !isDeletedForUser(message, username))
+    .filter((message) => {
+      if (isDeletedForUser(message, username)) return false;
+
+      if (
+        isBlockedDirectMessageForUser(
+          message,
+          username,
+          conversation
+        )
+      ) {
+        return false;
+      }
+
+      return true;
+    })
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() -
@@ -164,6 +223,8 @@ export function getConversationPreview(
 
   const latestMessage = visibleMessages[0];
 
+  // Do not fall back to the shared preview here.
+  // It could contain a message hidden by the block.
   if (!latestMessage) {
     return {
       lastMessage: "",
@@ -190,6 +251,10 @@ export function getConversationPreview(
   };
 }
 
+/* --------------------------------------------------
+   UNREAD MESSAGE COUNT
+-------------------------------------------------- */
+
 export function getUnreadMessageCount(
   conversationId: string,
   username: string
@@ -210,6 +275,16 @@ export function getUnreadMessageCount(
 
     if (isDeletedForUser(message, username)) return false;
 
+    if (
+      isBlockedDirectMessageForUser(
+        message,
+        username,
+        conversation
+      )
+    ) {
+      return false;
+    }
+
     if (conversation?.type === "group") {
       const isRecipient = message.recipientUsernames?.some((user) =>
         sameUsername(user, username)
@@ -228,6 +303,10 @@ export function getUnreadMessageCount(
     );
   }).length;
 }
+
+/* --------------------------------------------------
+   MARK CONVERSATION AS READ
+-------------------------------------------------- */
 
 export function markConversationAsRead(
   conversationId: string,
@@ -254,6 +333,16 @@ export function markConversationAsRead(
     }
 
     if (isDeletedForUser(message, username)) {
+      return message;
+    }
+
+    if (
+      isBlockedDirectMessageForUser(
+        message,
+        username,
+        conversation
+      )
+    ) {
       return message;
     }
 
@@ -285,6 +374,10 @@ export function markConversationAsRead(
 
   saveMessages(updatedMessages);
 }
+
+/* --------------------------------------------------
+   UPDATE SHARED CONVERSATION PREVIEW
+-------------------------------------------------- */
 
 function updateConversationPreview(conversationId: string): void {
   const conversations = getConversations();
@@ -351,6 +444,20 @@ export function createGroupConversation(
     throw new Error("A group must have at least two members.");
   }
 
+  // A user cannot create a group to invite someone
+  // with whom they have a blocking relationship.
+  const blockedInvite = participants
+    .slice(1)
+    .find((member) =>
+      hasBlockingRelationship(creatorUsername, member)
+    );
+
+  if (blockedInvite) {
+    throw new Error(
+      "You cannot create a group that invites a user involved in a blocking relationship with you."
+    );
+  }
+
   const createdAt = new Date().toISOString();
 
   const conversation: Conversation = {
@@ -408,6 +515,16 @@ export function addGroupMembers(
 
   if (newMembers.length === 0) {
     throw new Error("Select at least one new member.");
+  }
+
+  const blockedInvite = newMembers.find((member) =>
+    hasBlockingRelationship(actingUsername, member)
+  );
+
+  if (blockedInvite) {
+    throw new Error(
+      "You cannot invite a user involved in a blocking relationship with you."
+    );
   }
 
   conversation.participants = [
@@ -663,6 +780,9 @@ export function sendMessage(
   }
 
   saveConversations(conversations);
+
+  // Deliberately do not reject a message because of a block.
+  // The receiver's getMessages / preview filters decide visibility.
 
   return message;
 }

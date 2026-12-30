@@ -16,6 +16,11 @@ import {
   getRegisteredUsers,
   type UserProfile,
 } from "../services/authService";
+import {
+  blockUser,
+  unblockUser,
+  isUserBlocked,
+} from "../services/blockedUserService";
 
 type ProfileTab = "Posts" | "Photos" | "Videos" | "About";
 type FollowListType = "Followers" | "Following";
@@ -206,6 +211,7 @@ function Profile() {
     useState<FollowListType | null>(null);
 
   const [followListVersion, setFollowListVersion] = useState(0);
+  const [isBlockedByMe, setIsBlockedByMe] = useState(false);
 
   const profileUsername = routeUsername
     ? normalizeUsername(routeUsername)
@@ -234,6 +240,60 @@ function Profile() {
     !!user &&
     normalizeUsername(currentUser.username) ===
       normalizeUsername(user.username);
+
+  useEffect(() => {
+    const updateBlockStatus = () => {
+      if (!currentUser || !user || isOwnProfile) {
+        setIsBlockedByMe(false);
+        return;
+      }
+
+      setIsBlockedByMe(
+        isUserBlocked(currentUser.username, user.username)
+      );
+    };
+
+    updateBlockStatus();
+
+    window.addEventListener(
+      "kizunaBlockedUsersUpdated",
+      updateBlockStatus
+    );
+
+    window.addEventListener("storage", updateBlockStatus);
+
+    return () => {
+      window.removeEventListener(
+        "kizunaBlockedUsersUpdated",
+        updateBlockStatus
+      );
+
+      window.removeEventListener("storage", updateBlockStatus);
+    };
+  }, [currentUser, user, isOwnProfile]);
+
+  const handleBlockToggle = () => {
+    if (!currentUser || !user || isOwnProfile) return;
+
+    if (isBlockedByMe) {
+      const confirmed = window.confirm(
+        `Are you sure you want to unblock @${user.username}?`
+      );
+
+      if (!confirmed) return;
+
+      unblockUser(currentUser.username, user.username);
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to block @${user.username}? They will be removed from your followers and following relationships.`
+    );
+
+    if (!confirmed) return;
+
+    blockUser(currentUser.username, user.username);
+  };
 
   const followerUsernames = useMemo(
     () => (user ? getFollowers(user.username) : []),
@@ -529,16 +589,6 @@ function Profile() {
 
             {/* Profile Actions */}
             <div className="flex flex-wrap gap-3 md:mb-2">
-              {isOwnProfile && (
-                <Link
-                  to="/edit-profile"
-                  className="rounded-xl px-6 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90"
-                  style={{ backgroundColor: "var(--accent)" }}
-                >
-                  Edit Profile
-                </Link>
-              )}
-
               <button
                 className="rounded-xl border px-6 py-3 font-semibold transition hover:opacity-80"
                 style={{
@@ -548,6 +598,20 @@ function Profile() {
               >
                 Share Profile
               </button>
+
+              {!isOwnProfile && currentUser && (
+                <button
+                  type="button"
+                  onClick={handleBlockToggle}
+                  className="rounded-xl border px-6 py-3 font-semibold transition hover:opacity-80"
+                  style={{
+                    ...surfaceStyle,
+                    color: isBlockedByMe ? "#16a34a" : "#ef4444",
+                  }}
+                >
+                  {isBlockedByMe ? "Unblock User" : "Block User"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -564,7 +628,6 @@ function Profile() {
               @{displayUsername}
             </p>
 
-            {/* Bio */}
             <p
               className="mt-5 max-w-2xl whitespace-pre-wrap leading-relaxed"
               style={primaryTextStyle}
@@ -572,7 +635,6 @@ function Profile() {
               {user.bio || "No bio added yet."}
             </p>
 
-            {/* Location */}
             {user.location && (
               <p
                 className="mt-4 flex items-center gap-2 text-sm"
@@ -583,7 +645,6 @@ function Profile() {
               </p>
             )}
 
-            {/* Interests */}
             {interests && interests.length > 0 && (
               <div className="mt-5">
                 <p
@@ -687,7 +748,6 @@ function Profile() {
 
         {/* Tab Content */}
         <div className="min-h-[300px]">
-          {/* Posts Tab */}
           {activeTab === "Posts" && (
             <div className="space-y-5 py-8">
               {userPosts.length > 0 ? (
@@ -713,7 +773,6 @@ function Profile() {
             </div>
           )}
 
-          {/* Photos Tab */}
           {activeTab === "Photos" && (
             <div className="space-y-5 py-8">
               {postsWithPhotos.length > 0 ? (
@@ -749,7 +808,6 @@ function Profile() {
             </div>
           )}
 
-          {/* Videos Tab */}
           {activeTab === "Videos" && (
             <div className="space-y-5 py-8">
               {postsWithVideos.length > 0 ? (
@@ -785,7 +843,6 @@ function Profile() {
             </div>
           )}
 
-          {/* About Tab */}
           {activeTab === "About" && (
             <div className="py-10">
               <h2
@@ -905,7 +962,6 @@ function Profile() {
             }}
             onClick={(event) => event.stopPropagation()}
           >
-            {/* Modal Header */}
             <div
               className="flex items-center justify-between border-b px-5 py-4"
               style={{ borderColor: "var(--border)" }}
@@ -935,7 +991,6 @@ function Profile() {
               </button>
             </div>
 
-            {/* User List */}
             <div className="overflow-y-auto p-3">
               {followListUsers.length > 0 ? (
                 <div className="space-y-1">

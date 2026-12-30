@@ -1,5 +1,6 @@
 
 import type { Notification, NotificationType } from "../types/notification";
+import { isUserBlocked } from "./blockedUserService";
 
 const STORAGE_KEY = "kizunaNotifications";
 const PREFERENCES_STORAGE_KEY = "kizunaNotificationPreferences";
@@ -117,10 +118,22 @@ export function getNotifications(username: string): Notification[] {
   if (!target) return [];
 
   return getAllNotifications()
-    .filter(
-      (notification) =>
-        notification.recipientUsername === target
-    )
+    .filter((notification) => {
+      if (notification.recipientUsername !== target) {
+        return false;
+      }
+
+      // Hide direct-message notifications from users this account blocked.
+      // Group-message notifications are deliberately unaffected.
+      if (
+        notification.type === "message" &&
+        isUserBlocked(target, notification.actorUsername)
+      ) {
+        return false;
+      }
+
+      return true;
+    })
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() -
@@ -155,6 +168,15 @@ export function createNotification(
     !recipientUsername ||
     !actorUsername ||
     recipientUsername === actorUsername
+  ) {
+    return null;
+  }
+
+  // Blocked direct messages must not create notifications.
+  // Shared group messages remain allowed.
+  if (
+    input.type === "message" &&
+    isUserBlocked(recipientUsername, actorUsername)
   ) {
     return null;
   }

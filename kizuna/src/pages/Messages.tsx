@@ -19,6 +19,8 @@ import {
   restoreConversationForMe,
 } from "../services/messageService";
 
+import { hasBlockingRelationship } from "../services/blockedUserService";
+
 import {
   saveMediaFile,
   deleteMediaFile,
@@ -30,7 +32,6 @@ import type { Conversation, Message } from "../types/message";
 
 function getCurrentUsername(): string {
   try {
-    // Active login identity is stored per browser tab.
     const savedUser = sessionStorage.getItem("kizunaUser");
 
     if (!savedUser) return "";
@@ -73,6 +74,9 @@ function Messages() {
   const [groupDescription, setGroupDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [memberSearch, setMemberSearch] = useState("");
+
+  // Forces both search lists to recalculate after block changes.
+  const [blockVersion, setBlockVersion] = useState(0);
 
   useEffect(() => {
     const conversationsData = getConversations();
@@ -133,6 +137,45 @@ function Messages() {
     }
   }, [selectedConversation, currentUsername]);
 
+  // Refresh conversations, visible messages and search results
+  // whenever a block or unblock action happens.
+  useEffect(() => {
+    const refreshAfterBlockChange = () => {
+      setBlockVersion((previous) => previous + 1);
+
+      setConversations(getConversations());
+
+      if (selectedConversation) {
+        setMessages(
+          getMessages(selectedConversation.id, currentUsername)
+        );
+      }
+    };
+
+    window.addEventListener(
+      "kizunaBlockedUsersUpdated",
+      refreshAfterBlockChange
+    );
+
+    window.addEventListener(
+      "storage",
+      refreshAfterBlockChange
+    );
+
+    return () => {
+      window.removeEventListener(
+        "kizunaBlockedUsersUpdated",
+        refreshAfterBlockChange
+      );
+
+      window.removeEventListener(
+        "storage",
+        refreshAfterBlockChange
+      );
+    };
+  }, [selectedConversation, currentUsername]);
+
+  // Personal message search excludes users involved in a block.
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -142,14 +185,18 @@ function Messages() {
       const isNotCurrentUser =
         user.username.toLowerCase() !== currentUsername;
 
+      const isNotBlocked =
+        !hasBlockingRelationship(currentUsername, user.username);
+
       const matchesSearch =
         user.username.toLowerCase().includes(query) ||
         user.fullName.toLowerCase().includes(query);
 
-      return isNotCurrentUser && matchesSearch;
+      return isNotCurrentUser && isNotBlocked && matchesSearch;
     });
-  }, [users, search, currentUsername]);
+  }, [users, search, currentUsername, blockVersion]);
 
+  // The same restriction applies when selecting members for a new group.
   const filteredGroupUsers = useMemo(() => {
     const query = memberSearch.trim().toLowerCase();
 
@@ -157,16 +204,29 @@ function Messages() {
       const isNotCurrentUser =
         user.username.toLowerCase() !== currentUsername;
 
+      const isNotBlocked =
+        !hasBlockingRelationship(currentUsername, user.username);
+
       const matchesSearch =
         !query ||
         user.username.toLowerCase().includes(query) ||
         user.fullName.toLowerCase().includes(query);
 
-      return isNotCurrentUser && matchesSearch;
+      return isNotCurrentUser && isNotBlocked && matchesSearch;
     });
-  }, [users, memberSearch, currentUsername]);
+  }, [users, memberSearch, currentUsername, blockVersion]);
 
   const handleSelectUser = (user: UserProfile) => {
+    // Extra protection against selecting a user from stale search results.
+    if (
+      hasBlockingRelationship(currentUsername, user.username)
+    ) {
+      window.alert(
+        "You cannot start a personal conversation with this user while a blocking relationship exists."
+      );
+      return;
+    }
+
     const existingConversation = conversations.find(
       (conversation) =>
         (conversation.type === "personal" ||

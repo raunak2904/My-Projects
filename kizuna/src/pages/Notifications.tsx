@@ -76,7 +76,7 @@ function Notifications() {
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
-  const [followVersion, setFollowVersion] = useState(0);
+  const [, setFollowVersion] = useState(0);
 
   const refreshNotifications = () => {
     if (!username) {
@@ -88,12 +88,27 @@ function Notifications() {
   };
 
   useEffect(() => {
+    if (!username) {
+      setNotifications([]);
+      return;
+    }
+
+    // Automatically mark existing notifications as read on page entry.
+    markAllNotificationsAsRead(username);
+
+    // Load the updated notification list.
     refreshNotifications();
 
     window.addEventListener(
       "kizunaNotificationsUpdated",
       refreshNotifications
     );
+
+    window.addEventListener(
+      "kizunaBlockedUsersUpdated",
+      refreshNotifications
+    );
+
     window.addEventListener("storage", refreshNotifications);
 
     return () => {
@@ -101,6 +116,12 @@ function Notifications() {
         "kizunaNotificationsUpdated",
         refreshNotifications
       );
+
+      window.removeEventListener(
+        "kizunaBlockedUsersUpdated",
+        refreshNotifications
+      );
+
       window.removeEventListener("storage", refreshNotifications);
     };
   }, [username]);

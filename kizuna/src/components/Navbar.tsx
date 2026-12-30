@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getUnreadNotificationCount } from "../services/notificationService";
 
@@ -18,7 +18,6 @@ type NavigationItem = {
 function getLoggedInUser(): UserProfile | null {
   try {
     const savedUser = sessionStorage.getItem("kizunaUser");
-
     return savedUser ? (JSON.parse(savedUser) as UserProfile) : null;
   } catch {
     return null;
@@ -102,6 +101,11 @@ function NavigationIcon({
 function Navbar() {
   const location = useLocation();
 
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileMenuButtonRef = useRef<HTMLButtonElement>(null);
+
   const [isVisible, setIsVisible] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -111,18 +115,10 @@ function Navbar() {
   const navigationItems: NavigationItem[] = [
     { label: "Home", path: "/", icon: "home" },
     { label: "Watch Party", path: "/watch", icon: "watch" },
-    {
-      label: "Communities",
-      path: "/communities",
-      icon: "communities",
-    },
+    { label: "Communities", path: "/communities", icon: "communities" },
     ...(user
       ? [
-          {
-            label: "Messages",
-            path: "/messages",
-            icon: "messages" as const,
-          },
+          { label: "Messages", path: "/messages", icon: "messages" as const },
           {
             label: "Notifications",
             path: "/notifications",
@@ -133,9 +129,7 @@ function Navbar() {
   ];
 
   const isActive = (path: string) => {
-    if (path === "/") {
-      return location.pathname === "/";
-    }
+    if (path === "/") return location.pathname === "/";
 
     return (
       location.pathname === path ||
@@ -154,26 +148,66 @@ function Navbar() {
     );
   };
 
-  // Update user, notification count and close menus after navigation.
   useEffect(() => {
     setUser(getLoggedInUser());
     setIsMenuOpen(false);
     setIsProfileMenuOpen(false);
   }, [location.pathname]);
 
-  // Keep the unread notification badge updated.
+  // Close either dropdown when clicking or tapping outside.
+  // Escape closes both dropdowns.
+  useEffect(() => {
+    if (!isMenuOpen && !isProfileMenuOpen) return;
+
+    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
+      const target = event.target;
+
+      if (!(target instanceof Node)) return;
+
+      if (
+        isMenuOpen &&
+        !mobileMenuRef.current?.contains(target) &&
+        !mobileMenuButtonRef.current?.contains(target)
+      ) {
+        setIsMenuOpen(false);
+      }
+
+      if (
+        isProfileMenuOpen &&
+        !profileMenuRef.current?.contains(target) &&
+        !profileMenuButtonRef.current?.contains(target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isMenuOpen, isProfileMenuOpen]);
+
   useEffect(() => {
     refreshUnreadCount();
 
-    const handleNotificationUpdate = () => {
-      refreshUnreadCount();
-    };
+    const handleNotificationUpdate = () => refreshUnreadCount();
 
     window.addEventListener(
       "kizunaNotificationsUpdated",
       handleNotificationUpdate
     );
-
     window.addEventListener("storage", handleNotificationUpdate);
 
     return () => {
@@ -181,12 +215,10 @@ function Navbar() {
         "kizunaNotificationsUpdated",
         handleNotificationUpdate
       );
-
       window.removeEventListener("storage", handleNotificationUpdate);
     };
   }, []);
 
-  // Automatically follow the device's light/dark theme.
   useEffect(() => {
     applySystemTheme();
 
@@ -194,9 +226,7 @@ function Navbar() {
       "(prefers-color-scheme: dark)"
     );
 
-    const handleSystemThemeChange = () => {
-      applySystemTheme();
-    };
+    const handleSystemThemeChange = () => applySystemTheme();
 
     mediaQuery.addEventListener("change", handleSystemThemeChange);
 
@@ -208,7 +238,6 @@ function Navbar() {
     };
   }, []);
 
-  // Hide navbar while scrolling down and show it while scrolling up.
   useEffect(() => {
     let lastScrollY = window.scrollY;
 
@@ -235,7 +264,6 @@ function Navbar() {
 
   const handleLogout = () => {
     sessionStorage.removeItem("kizunaUser");
-
     setUser(null);
     setUnreadCount(0);
     setIsProfileMenuOpen(false);
@@ -259,11 +287,7 @@ function Navbar() {
             ? "bg-white/10 text-white"
             : "text-slate-300 hover:bg-white/10 hover:text-white"
         }`}
-        style={
-          active
-            ? { color: "var(--accent-hover)" }
-            : undefined
-        }
+        style={active ? { color: "var(--accent-hover)" } : undefined}
       >
         <span className="relative shrink-0">
           <NavigationIcon
@@ -297,12 +321,10 @@ function Navbar() {
       <nav
         className="relative mx-auto flex max-w-7xl items-center justify-between rounded-2xl border px-4 py-3 shadow-sm backdrop-blur-md transition-colors duration-300 sm:px-6"
         style={{
-          background:
-            "color-mix(in srgb, var(--bg-card) 88%, transparent)",
+          background: "color-mix(in srgb, var(--bg-card) 88%, transparent)",
           borderColor: "var(--border)",
         }}
       >
-        {/* Branding */}
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2.5"
@@ -324,20 +346,17 @@ function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop Navigation */}
         <div className="hidden items-center gap-1.5 rounded-full border border-white/5 bg-black/5 p-1.5 md:flex">
           {navigationItems.map(renderNavigationLink)}
         </div>
 
-        {/* Desktop Account Menu */}
         <div className="relative hidden shrink-0 items-center gap-3 md:flex">
           {user ? (
             <>
               <button
+                ref={profileMenuButtonRef}
                 type="button"
-                onClick={() =>
-                  setIsProfileMenuOpen(!isProfileMenuOpen)
-                }
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                 className="flex h-10 w-10 items-center justify-center rounded-full border-2 text-base font-bold text-white transition-all duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 style={{
                   borderColor: "var(--accent-hover)",
@@ -352,6 +371,7 @@ function Navbar() {
 
               {isProfileMenuOpen && (
                 <div
+                  ref={profileMenuRef}
                   className="absolute right-0 top-14 z-50 w-56 rounded-2xl border p-2 shadow-xl backdrop-blur-xl"
                   style={{
                     background: "var(--bg-card)",
@@ -365,15 +385,6 @@ function Navbar() {
                     style={{ color: "var(--text-primary)" }}
                   >
                     My Profile
-                  </Link>
-
-                  <Link
-                    to="/edit-profile"
-                    onClick={() => setIsProfileMenuOpen(false)}
-                    className="block rounded-xl px-4 py-3 text-sm transition hover:bg-black/5"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Edit Profile
                   </Link>
 
                   <Link
@@ -421,8 +432,8 @@ function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
         <button
+          ref={mobileMenuButtonRef}
           type="button"
           className="flex h-10 w-10 items-center justify-center rounded-xl transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 md:hidden"
           style={{ color: "var(--text-primary)" }}
@@ -455,8 +466,8 @@ function Navbar() {
           )}
         </button>
 
-        {/* Mobile Navigation */}
         <div
+          ref={mobileMenuRef}
           className={`absolute left-0 top-full mt-2 w-full overflow-y-auto rounded-2xl border shadow-xl backdrop-blur-xl transition-all duration-300 ease-in-out md:hidden ${
             isMenuOpen
               ? "visible max-h-[calc(100vh-100px)] translate-y-0 opacity-100"
@@ -528,16 +539,7 @@ function Navbar() {
                 </Link>
 
                 <Link
-                  to="/edit-profile"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="rounded-xl px-4 py-3 text-sm transition hover:bg-black/5"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Edit Profile
-                </Link>
-
-                <Link
-                  to="/profile"
+                  to="/settings"
                   onClick={() => setIsMenuOpen(false)}
                   className="rounded-xl px-4 py-3 text-sm transition hover:bg-black/5"
                   style={{ color: "var(--text-secondary)" }}

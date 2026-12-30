@@ -1,7 +1,22 @@
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import StoryTray from "../components/stories/StoryTray";
+
 function Home() {
+  const [username] = useState(() => {
+    try {
+      const user = JSON.parse(
+        sessionStorage.getItem("kizunaUser") || "{}"
+      );
+
+      return user.username || "";
+    } catch {
+      return "";
+    }
+  });
+
   return (
     <main
       className="transition-colors duration-300"
@@ -10,6 +25,13 @@ function Home() {
         color: "var(--text-primary)",
       }}
     >
+      {/* Stories - visible to logged-in users */}
+      {username && (
+        <section className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+          <StoryTray currentUsername={username} />
+        </section>
+      )}
+
       {/* Hero Section */}
       <section className="relative flex min-h-[85vh] flex-col items-center justify-center overflow-hidden px-6 py-20 text-center">
         {/* Subtle background glow */}
