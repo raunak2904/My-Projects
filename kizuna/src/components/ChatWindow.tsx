@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ChangeEvent, MouseEvent } from "react";
 import type { Message, Conversation } from "../types/message";
@@ -10,11 +11,6 @@ import {
   leaveGroupConversation,
 } from "../services/messageService";
 import { hasBlockingRelationship } from "../services/blockedUserService";
-
-type TabIndicator = {
-  left: number;
-  width: number;
-};
 
 type ChatWindowProps = {
   messages: Message[];
@@ -168,7 +164,6 @@ function ChatWindow({
     };
   }, [previewUrl]);
 
-  // Close an open menu when Escape is pressed.
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -183,7 +178,6 @@ function ChatWindow({
     };
   }, []);
 
-  // Decide whether the menu should open above or below its trigger.
   const handleToggleMessageMenu = (
     event: MouseEvent<HTMLButtonElement>,
     messageId: string
@@ -204,7 +198,6 @@ function ChatWindow({
       const spaceAbove = triggerRect.top - containerRect.top;
       const spaceBelow = containerRect.bottom - triggerRect.bottom;
 
-      // The menu needs approximately 150px of vertical space.
       const shouldOpenAbove =
         spaceBelow < 150 && spaceAbove > spaceBelow;
 
@@ -427,7 +420,7 @@ function ChatWindow({
 
   return (
     <section
-      className="relative flex h-full min-h-0 flex-col"
+      className="kizuna-chat-window relative flex h-full min-h-0 flex-col"
       style={{
         backgroundColor: "var(--bg-secondary)",
         color: "var(--text-primary)",
@@ -435,20 +428,20 @@ function ChatWindow({
     >
       {/* Chat Header */}
       <header
-        className="flex items-center gap-3 border-b p-4"
+        className="kizuna-chat-header flex shrink-0 items-center gap-3 border-b p-4"
         style={{ borderColor: "var(--border)" }}
       >
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to inbox"
-          className="rounded-lg p-2 transition hover:bg-pink-500/10"
+          className="kizuna-chat-back rounded-xl p-2 transition"
           style={{ color: "var(--text-secondary)" }}
         >
           <span className="text-xl">←</span>
         </button>
 
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
+        <div className="kizuna-chat-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
           {isGroup ? "👥" : otherUsername.charAt(0).toUpperCase()}
         </div>
 
@@ -473,7 +466,7 @@ function ChatWindow({
             onClick={() => setShowGroupInfo((previous) => !previous)}
             aria-label="Group information"
             title="Group information"
-            className="rounded-xl border p-2.5 transition hover:border-pink-500 hover:bg-pink-500/10"
+            className="kizuna-chat-info rounded-xl border p-2.5 transition"
             style={{
               borderColor: "var(--border)",
               color: "var(--text-primary)",
@@ -501,12 +494,12 @@ function ChatWindow({
       {/* Group Information Panel */}
       {isGroup && showGroupInfo && conversation && (
         <div
-          className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto p-4 pt-16"
+          className="kizuna-group-overlay absolute inset-0 z-30 flex items-start justify-center overflow-y-auto p-4 pt-16"
           style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
           onClick={() => setShowGroupInfo(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
+            className="kizuna-group-panel w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
             style={{
               backgroundColor: "var(--bg-card)",
               borderColor: "var(--border)",
@@ -523,7 +516,7 @@ function ChatWindow({
                 type="button"
                 onClick={() => setShowGroupInfo(false)}
                 aria-label="Close group information"
-                className="rounded-lg px-3 py-1 text-xl transition hover:bg-pink-500/10"
+                className="rounded-lg px-3 py-1 text-xl transition hover:bg-white/5"
                 style={{ color: "var(--text-secondary)" }}
               >
                 ×
@@ -532,7 +525,7 @@ function ChatWindow({
 
             <div className="p-5">
               <div className="flex flex-col items-center text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 text-3xl text-white">
+                <div className="kizuna-group-avatar flex h-20 w-20 items-center justify-center rounded-full text-3xl">
                   👥
                 </div>
 
@@ -548,7 +541,7 @@ function ChatWindow({
 
               {conversation.groupDescription && (
                 <div className="mt-6">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-pink-500">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">
                     About
                   </p>
 
@@ -599,7 +592,7 @@ function ChatWindow({
                         className="flex items-center gap-3 rounded-xl p-3"
                         style={{ backgroundColor: "var(--bg-secondary)" }}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-pink-500 to-rose-600 font-bold text-white">
+                        <div className="kizuna-member-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold">
                           {username.charAt(0).toUpperCase()}
                         </div>
 
@@ -617,14 +610,14 @@ function ChatWindow({
                           </p>
 
                           {(isMemberCreator || isMemberAdmin) && (
-                            <p className="mt-0.5 text-xs text-pink-500">
+                            <p className="mt-0.5 text-xs text-teal-600">
                               {isMemberCreator ? "Group creator" : "Admin"}
                             </p>
                           )}
                         </div>
 
                         {isMemberAdmin && (
-                          <span className="rounded-full bg-pink-500/10 px-2 py-1 text-xs font-semibold text-pink-500">
+                          <span className="rounded-full bg-teal-500/10 px-2 py-1 text-xs font-semibold text-teal-600">
                             Admin
                           </span>
                         )}
@@ -635,7 +628,7 @@ function ChatWindow({
                             <button
                               type="button"
                               onClick={() => handleDemoteAdmin(username)}
-                              className="rounded-lg px-2 py-1 text-xs font-medium text-amber-500 transition hover:bg-amber-500/10"
+                              className="rounded-lg px-2 py-2 text-xs font-medium text-amber-500 transition hover:bg-amber-500/10"
                             >
                               Demote
                             </button>
@@ -647,7 +640,7 @@ function ChatWindow({
                             <button
                               type="button"
                               onClick={() => handlePromoteAdmin(username)}
-                              className="rounded-lg px-2 py-1 text-xs font-medium text-pink-500 transition hover:bg-pink-500/10"
+                              className="rounded-lg px-2 py-2 text-xs font-medium text-teal-600 transition hover:bg-teal-500/10"
                             >
                               Make admin
                             </button>
@@ -657,7 +650,7 @@ function ChatWindow({
                           <button
                             type="button"
                             onClick={() => handleRemoveMember(username)}
-                            className="rounded-lg px-2 py-1 text-xs font-medium text-red-500 transition hover:bg-red-500/10"
+                            className="rounded-lg px-2 py-2 text-xs font-medium text-red-500 transition hover:bg-red-500/10"
                           >
                             Remove
                           </button>
@@ -675,7 +668,7 @@ function ChatWindow({
                     <button
                       type="button"
                       onClick={() => setShowAddMembers(true)}
-                      className="w-full rounded-xl border border-pink-500/40 px-4 py-3 text-sm font-semibold text-pink-500 transition hover:bg-pink-500/10"
+                      className="kizuna-outline-action w-full rounded-xl border px-4 py-3 text-sm font-semibold transition"
                     >
                       + Add Members
                     </button>
@@ -706,7 +699,7 @@ function ChatWindow({
                         value={memberSearch}
                         onChange={(event) => setMemberSearch(event.target.value)}
                         placeholder="Search usernames..."
-                        className="mb-3 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-pink-500"
+                        className="mb-3 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-teal-500"
                         style={{
                           backgroundColor: "var(--bg-secondary)",
                           borderColor: "var(--border)",
@@ -727,18 +720,18 @@ function ChatWindow({
                                 key={username}
                                 type="button"
                                 onClick={() => toggleNewMember(username)}
-                                className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-pink-500/10"
+                                className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-teal-500/10"
                               >
                                 <span
                                   className="flex h-5 w-5 items-center justify-center rounded border text-xs"
                                   style={{
                                     borderColor: selected
-                                      ? "#db2777"
+                                      ? "#78aaa3"
                                       : "var(--border)",
                                     backgroundColor: selected
-                                      ? "#db2777"
+                                      ? "#78aaa3"
                                       : "transparent",
-                                    color: "#fff",
+                                    color: "#102323",
                                   }}
                                 >
                                   {selected ? "✓" : ""}
@@ -769,7 +762,7 @@ function ChatWindow({
                         type="button"
                         onClick={handleAddMembers}
                         disabled={selectedNewMembers.length === 0}
-                        className="mt-3 w-full rounded-xl bg-pink-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="kizuna-primary-action mt-3 w-full rounded-xl px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Add Selected Members
                       </button>
@@ -790,7 +783,7 @@ function ChatWindow({
               <button
                 type="button"
                 onClick={() => setShowGroupInfo(false)}
-                className="mt-3 w-full rounded-xl bg-pink-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-pink-500"
+                className="kizuna-primary-action mt-3 w-full rounded-xl px-4 py-3 text-sm font-semibold transition"
               >
                 Done
               </button>
@@ -802,7 +795,7 @@ function ChatWindow({
       {/* Messages */}
       <div
         ref={messagesContainerRef}
-        className="flex-1 space-y-4 overflow-y-auto p-4"
+        className="kizuna-chat-messages min-h-0 flex-1 space-y-4 overflow-y-auto p-4"
         onClick={() => setOpenMenuId(null)}
       >
         {messages.length === 0 ? (
@@ -830,13 +823,15 @@ function ChatWindow({
                 }`}
               >
                 <div
-                  className="relative max-w-[80%] rounded-2xl px-4 py-3"
+                  className={`kizuna-chat-bubble relative max-w-[80%] rounded-2xl px-4 py-3 ${
+                    isOwnMessage ? "kizuna-own-message" : "kizuna-other-message"
+                  }`}
                   style={{
                     backgroundColor: isOwnMessage
-                      ? "#db2777"
+                      ? "#78aaa3"
                       : "var(--bg-card)",
                     color: isOwnMessage
-                      ? "#ffffff"
+                      ? "#102323"
                       : "var(--text-primary)",
                     border: isOwnMessage
                       ? "1px solid transparent"
@@ -846,7 +841,7 @@ function ChatWindow({
                   }}
                 >
                   {isGroup && !isOwnMessage && (
-                    <p className="mb-1 text-xs font-semibold text-pink-500">
+                    <p className="mb-1 text-xs font-semibold text-teal-600">
                       @{message.senderUsername}
                     </p>
                   )}
@@ -858,7 +853,7 @@ function ChatWindow({
                         onClick={(event) =>
                           handleToggleMessageMenu(event, message.id)
                         }
-                        className="rounded-md px-2 text-lg leading-none text-white/70 transition hover:bg-white/10 hover:text-white"
+                        className="rounded-md px-2 text-lg leading-none opacity-60 transition hover:bg-black/5 hover:opacity-100"
                         aria-label="Message options"
                         aria-expanded={openMenuId === message.id}
                         aria-haspopup="menu"
@@ -892,7 +887,7 @@ function ChatWindow({
                         autoFocus
                         rows={3}
                         placeholder="Edit your message..."
-                        className="w-full resize-y rounded-lg border p-3 text-sm outline-none focus:border-pink-500"
+                        className="w-full resize-y rounded-lg border p-3 text-sm outline-none focus:border-teal-500"
                         style={{
                           backgroundColor: "var(--bg-secondary)",
                           borderColor: "var(--border)",
@@ -904,7 +899,7 @@ function ChatWindow({
                         <button
                           type="button"
                           onClick={cancelEditing}
-                          className="rounded-lg px-3 py-2 text-xs transition hover:bg-white/10"
+                          className="rounded-lg px-3 py-2 text-xs transition hover:bg-black/5"
                         >
                           Cancel
                         </button>
@@ -915,7 +910,7 @@ function ChatWindow({
                           disabled={
                             !editText.trim() && !message.imageMediaId
                           }
-                          className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-pink-700 transition hover:bg-slate-100 disabled:opacity-40"
+                          className="kizuna-primary-action rounded-lg px-3 py-2 text-xs font-semibold transition disabled:opacity-40"
                         >
                           Save
                         </button>
@@ -929,7 +924,7 @@ function ChatWindow({
                     )
                   )}
 
-                  <p className="mt-1 text-right text-[10px] text-white/60">
+                  <p className="mt-1 text-right text-[10px] opacity-60">
                     {message.isEdited && !isEditing && (
                       <span className="mr-1 italic">Edited ·</span>
                     )}
@@ -943,7 +938,7 @@ function ChatWindow({
                     <div
                       role="menu"
                       onClick={(event) => event.stopPropagation()}
-                      className={`absolute z-20 w-48 overflow-hidden rounded-xl border py-1 shadow-xl transition-all duration-150 ${
+                      className={`kizuna-message-menu absolute z-20 w-48 overflow-hidden rounded-xl border py-1 shadow-xl transition-all duration-150 ${
                         isOwnMessage ? "right-2" : "left-2"
                       } ${
                         menuPlacement === "above"
@@ -961,7 +956,7 @@ function ChatWindow({
                           type="button"
                           role="menuitem"
                           onClick={() => startEditing(message)}
-                          className="w-full px-4 py-3 text-left text-sm transition hover:bg-pink-500/10"
+                          className="w-full px-4 py-3 text-left text-sm transition hover:bg-teal-500/10"
                         >
                           Edit message
                         </button>
@@ -974,7 +969,7 @@ function ChatWindow({
                           onDeleteMessageForMe(message.id);
                           setOpenMenuId(null);
                         }}
-                        className="w-full px-4 py-3 text-left text-sm transition hover:bg-pink-500/10"
+                        className="w-full px-4 py-3 text-left text-sm transition hover:bg-teal-500/10"
                       >
                         Delete for me
                       </button>
@@ -1013,7 +1008,7 @@ function ChatWindow({
       {/* Image Preview and Caption */}
       {selectedImage && previewUrl && (
         <div
-          className="border-t p-4"
+          className="kizuna-image-preview shrink-0 border-t p-4"
           style={{
             backgroundColor: "var(--bg-card)",
             borderColor: "var(--border)",
@@ -1026,7 +1021,7 @@ function ChatWindow({
               type="button"
               onClick={handleCancelImage}
               disabled={sendingImage}
-              className="rounded-lg px-3 py-1 text-sm transition hover:bg-pink-500/10"
+              className="rounded-lg px-3 py-2 text-sm transition hover:bg-teal-500/10"
               style={{ color: "var(--text-secondary)" }}
             >
               Cancel ✕
@@ -1045,7 +1040,7 @@ function ChatWindow({
             onChange={(event) => setImageCaption(event.target.value)}
             placeholder="Write a caption..."
             disabled={sendingImage}
-            className="w-full rounded-xl border px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-pink-500"
+            className="w-full rounded-xl border px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-teal-500"
             style={{
               backgroundColor: "var(--bg-secondary)",
               borderColor: "var(--border)",
@@ -1057,7 +1052,7 @@ function ChatWindow({
             type="button"
             onClick={() => void handleSendImage()}
             disabled={sendingImage}
-            className="mt-3 w-full rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-500 disabled:opacity-50"
+            className="kizuna-primary-action mt-3 w-full rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-50"
           >
             {sendingImage ? "Sending..." : "Send Image"}
           </button>
@@ -1067,8 +1062,11 @@ function ChatWindow({
       {/* Message Composer */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t p-4"
-        style={{ borderColor: "var(--border)" }}
+        className="kizuna-chat-composer flex shrink-0 items-center gap-2 border-t p-4"
+        style={{
+          borderColor: "var(--border)",
+          backgroundColor: "var(--bg-secondary)",
+        }}
       >
         <input
           ref={fileInputRef}
@@ -1084,7 +1082,7 @@ function ChatWindow({
           disabled={sendingImage || !!selectedImage}
           aria-label="Attach image"
           title="Attach image"
-          className="rounded-xl border px-3 py-3 text-lg transition hover:border-pink-500 hover:bg-pink-500/10 disabled:opacity-50"
+          className="kizuna-attach-button rounded-xl border px-3 py-3 text-lg transition disabled:opacity-50"
           style={{
             backgroundColor: "var(--bg-card)",
             borderColor: "var(--border)",
@@ -1099,7 +1097,7 @@ function ChatWindow({
           onChange={(event) => setMessageText(event.target.value)}
           placeholder={isGroup ? `Message ${groupName}...` : "Write a message..."}
           disabled={!!selectedImage || sendingImage}
-          className="min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-pink-500 disabled:opacity-50"
+          className="kizuna-message-input min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-teal-500 disabled:opacity-50"
           style={{
             backgroundColor: "var(--bg-card)",
             borderColor: "var(--border)",
@@ -1110,7 +1108,7 @@ function ChatWindow({
         <button
           type="submit"
           disabled={!messageText.trim() || sendingImage || !!selectedImage}
-          className="rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="kizuna-primary-action rounded-xl px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40"
         >
           Send
         </button>
@@ -1129,12 +1127,178 @@ function ChatWindow({
             }
           }
 
+          .kizuna-chat-window {
+            --kizuna-sea-glass: #78aaa3;
+            --kizuna-sage: #a3c4b5;
+            --kizuna-aqua: #83b8c2;
+          }
+
+          .kizuna-chat-avatar,
+          .kizuna-group-avatar,
+          .kizuna-member-avatar {
+            background: linear-gradient(
+              135deg,
+              var(--kizuna-sea-glass),
+              var(--kizuna-aqua)
+            );
+            color: #102323;
+          }
+
+          .kizuna-primary-action {
+            background: #78aaa3;
+            color: #102323;
+          }
+
+          .kizuna-primary-action:hover:not(:disabled) {
+            background: #8bb9b1;
+          }
+
+          .kizuna-outline-action {
+            border-color: rgba(120, 170, 163, 0.45);
+            color: var(--kizuna-sea-glass);
+          }
+
+          .kizuna-outline-action:hover {
+            background: rgba(120, 170, 163, 0.1);
+          }
+
+          .kizuna-chat-back:hover,
+          .kizuna-chat-info:hover {
+            background: rgba(120, 170, 163, 0.12);
+            border-color: var(--kizuna-sea-glass);
+          }
+
+          .kizuna-message-menu button {
+            min-height: 42px;
+          }
+
+          .kizuna-chat-window input:focus,
+          .kizuna-chat-window textarea:focus {
+            border-color: var(--kizuna-sea-glass);
+            box-shadow: 0 0 0 3px rgba(120, 170, 163, 0.12);
+          }
+
+          @media (max-width: 640px) {
+            .kizuna-chat-window {
+              min-height: 0;
+              overflow: hidden;
+              border-radius: 0;
+            }
+
+            .kizuna-chat-header {
+              min-height: 68px;
+              gap: 10px;
+              padding: 11px 13px;
+              background: var(--bg-secondary);
+            }
+
+            .kizuna-chat-header button {
+              min-width: 42px;
+              min-height: 42px;
+            }
+
+            .kizuna-chat-messages {
+              min-height: 0;
+              padding: 14px 12px;
+              overscroll-behavior: contain;
+              scrollbar-width: thin;
+            }
+
+            .kizuna-chat-bubble {
+              max-width: 86%;
+              padding: 10px 13px;
+              border-radius: 19px;
+              overflow-wrap: anywhere;
+            }
+
+            .kizuna-chat-composer {
+              gap: 8px;
+              padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+              background: var(--bg-secondary);
+            }
+
+            .kizuna-chat-composer input:not([type="file"]) {
+              min-height: 44px;
+              padding: 10px 13px;
+              border-radius: 15px;
+              font-size: 14px;
+            }
+
+            .kizuna-chat-composer button {
+              min-height: 44px;
+              border-radius: 14px;
+            }
+
+            .kizuna-chat-composer .kizuna-primary-action {
+              padding-inline: 15px;
+            }
+
+            .kizuna-attach-button {
+              padding-inline: 12px;
+              border-color: rgba(120, 170, 163, 0.3);
+            }
+
+            .kizuna-group-overlay {
+              padding: 12px;
+              padding-top: 72px;
+            }
+
+            .kizuna-group-panel {
+              max-height: calc(100% - 12px);
+              overflow-y: auto;
+              border-radius: 22px;
+              overscroll-behavior: contain;
+            }
+
+            .kizuna-group-panel > div:last-child {
+              padding: 16px;
+            }
+
+            .kizuna-image-preview {
+              max-height: 42%;
+              overflow-y: auto;
+              padding: 12px;
+            }
+
+            .kizuna-image-preview img {
+              max-height: 140px;
+            }
+
+            .kizuna-message-menu {
+              width: 180px;
+            }
+          }
+
+          @media (max-width: 380px) {
+            .kizuna-chat-bubble {
+              max-width: 91%;
+            }
+
+            .kizuna-chat-composer {
+              gap: 6px;
+              padding-inline: 8px;
+            }
+
+            .kizuna-chat-composer .kizuna-primary-action {
+              padding-inline: 11px;
+            }
+
+            .kizuna-chat-composer input:not([type="file"]) {
+              padding-inline: 10px;
+            }
+          }
+
           @media (prefers-reduced-motion: reduce) {
             @keyframes chatMenuEnter {
               from, to {
                 opacity: 1;
                 transform: none;
               }
+            }
+
+            .kizuna-chat-window * {
+              scroll-behavior: auto !important;
+              transition-duration: 0.01ms !important;
             }
           }
         `}

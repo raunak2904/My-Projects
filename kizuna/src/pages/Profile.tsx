@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import CreatePost from "../components/CreatePost";
 import PostComponent from "../components/Post";
+import MobileProfileMenu from "../components/dashboard/MobileProfileMenu";
 import type { Post as PostType } from "../types/post";
 import { getPosts } from "../services/postService";
 import { getMediaUrl } from "../services/mediaStorage";
@@ -24,7 +25,6 @@ import {
 
 type ProfileTab = "Posts" | "Photos" | "Videos" | "About";
 type FollowListType = "Followers" | "Following";
-
 type GalleryMedia = NonNullable<PostType["media"]>[number];
 
 type MediaCarouselProps = {
@@ -81,23 +81,10 @@ function MediaCarousel({
     : currentMedia.url;
 
   return (
-    <div
-      className="overflow-hidden rounded-2xl border p-4"
-      style={{
-        backgroundColor: "var(--bg-card)",
-        borderColor: "var(--border)",
-      }}
-    >
-      {caption && (
-        <p
-          className="mb-4 whitespace-pre-wrap"
-          style={{ color: "var(--text-primary)" }}
-        >
-          {caption}
-        </p>
-      )}
+    <article className="kp-media-card">
+      {caption && <p className="kp-media-caption">{caption}</p>}
 
-      <div className="relative flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-black">
+      <div className="kp-media-stage">
         {mediaUrl ? (
           currentMedia.type === "image" ? (
             <img
@@ -116,19 +103,17 @@ function MediaCarousel({
             />
           )
         ) : (
-          <div
-            className="flex h-52 w-full items-center justify-center text-sm"
-            style={{ color: "var(--text-secondary)" }}
-          >
+          <div className="flex h-44 w-full items-center justify-center text-sm md:h-52">
             Loading media...
           </div>
         )}
 
         {media.length > 1 && currentIndex > 0 && (
           <button
+            type="button"
             onClick={showPrevious}
             aria-label="Previous media"
-            className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white transition hover:bg-black/85"
+            className="kp-carousel-arrow left-2 md:left-3"
           >
             ‹
           </button>
@@ -136,46 +121,43 @@ function MediaCarousel({
 
         {media.length > 1 && currentIndex < media.length - 1 && (
           <button
+            type="button"
             onClick={showNext}
             aria-label="Next media"
-            className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white transition hover:bg-black/85"
+            className="kp-carousel-arrow right-2 md:right-3"
           >
             ›
           </button>
         )}
 
         {media.length > 1 && (
-          <div className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
+          <div className="absolute right-3 top-3 rounded-full bg-black/65 px-3 py-1 text-xs text-white">
             {currentIndex + 1}/{media.length}
           </div>
         )}
       </div>
 
       {media.length > 1 && (
-        <div className="mt-3 flex justify-center gap-2">
+        <div className="mt-4 flex justify-center gap-2">
           {media.map((item, index) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => setCurrentIndex(index)}
               aria-label={`Show media ${index + 1}`}
               aria-current={currentIndex === index ? "true" : undefined}
-              className={`h-2 w-2 rounded-full transition-all ${
+              className={`h-2 rounded-full transition-all ${
                 currentIndex === index
-                  ? "scale-110 bg-violet-500"
-                  : "bg-gray-500 hover:bg-gray-400"
+                  ? "w-5 bg-[var(--accent)]"
+                  : "w-2 bg-[var(--text-secondary)] opacity-40"
               }`}
             />
           ))}
         </div>
       )}
 
-      <p
-        className="mt-4 text-xs"
-        style={{ color: "var(--text-secondary)" }}
-      >
-        {formatDateTime(createdAt)}
-      </p>
-    </div>
+      <p className="kp-media-date">{formatDateTime(createdAt)}</p>
+    </article>
   );
 }
 
@@ -259,7 +241,6 @@ function Profile() {
       "kizunaBlockedUsersUpdated",
       updateBlockStatus
     );
-
     window.addEventListener("storage", updateBlockStatus);
 
     return () => {
@@ -267,7 +248,6 @@ function Profile() {
         "kizunaBlockedUsersUpdated",
         updateBlockStatus
       );
-
       window.removeEventListener("storage", updateBlockStatus);
     };
   }, [currentUser, user, isOwnProfile]);
@@ -281,7 +261,6 @@ function Profile() {
       );
 
       if (!confirmed) return;
-
       unblockUser(currentUser.username, user.username);
       return;
     }
@@ -291,7 +270,6 @@ function Profile() {
     );
 
     if (!confirmed) return;
-
     blockUser(currentUser.username, user.username);
   };
 
@@ -364,9 +342,7 @@ function Profile() {
   );
 
   useEffect(() => {
-    const loadPosts = () => {
-      setPosts(getPosts());
-    };
+    const loadPosts = () => setPosts(getPosts());
 
     loadPosts();
     window.addEventListener("kizunaPostsUpdated", loadPosts);
@@ -377,12 +353,9 @@ function Profile() {
   }, []);
 
   useEffect(() => {
-    const loadUsers = () => {
-      setRegisteredUsers(getRegisteredUsers());
-    };
+    const loadUsers = () => setRegisteredUsers(getRegisteredUsers());
 
     loadUsers();
-
     window.addEventListener("storage", loadUsers);
     window.addEventListener("kizunaFollowsUpdated", loadUsers);
 
@@ -407,10 +380,7 @@ function Profile() {
 
     loadFollowCounts();
 
-    window.addEventListener(
-      "kizunaFollowsUpdated",
-      loadFollowCounts
-    );
+    window.addEventListener("kizunaFollowsUpdated", loadFollowCounts);
     window.addEventListener("storage", loadFollowCounts);
 
     return () => {
@@ -530,22 +500,15 @@ function Profile() {
 
   return (
     <main
-      className="min-h-screen px-4 py-8 transition-colors duration-300 md:px-6 md:py-12"
+      className="kizuna-profile min-h-screen px-3 py-4 transition-colors duration-300 md:px-6 md:py-12"
       style={{
         backgroundColor: "var(--bg-primary)",
         color: "var(--text-primary)",
       }}
     >
       <div className="mx-auto max-w-6xl">
-        {/* Cover Photo */}
-        <div
-          className="relative h-56 overflow-hidden rounded-2xl border md:h-72"
-          style={{
-            borderColor: "color-mix(in srgb, var(--accent) 25%, var(--border))",
-            background:
-              "linear-gradient(110deg, color-mix(in srgb, var(--accent) 45%, var(--bg-secondary)), var(--bg-secondary), var(--bg-card))",
-          }}
-        >
+        {/* Cover */}
+        <div className="kp-cover">
           {user.coverImage && (
             <img
               src={user.coverImage}
@@ -553,29 +516,14 @@ function Profile() {
               className="h-full w-full object-cover"
             />
           )}
-
-          {user.coverImage && (
-            <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" />
-          )}
+          <div className="kp-cover-overlay" />
+          <div className="kp-cover-decoration" />
         </div>
 
-        {/* Profile Information */}
-        <div
-          className="relative -mt-1 rounded-b-2xl border border-t-0 px-4 pb-8 md:px-8"
-          style={{
-            backgroundColor: "var(--bg-secondary)",
-            borderColor: "var(--border)",
-          }}
-        >
-          <div className="-mt-16 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            {/* Avatar */}
-            <div
-              className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 text-5xl font-bold text-white"
-              style={{
-                borderColor: "var(--bg-secondary)",
-                backgroundColor: "var(--accent)",
-              }}
-            >
+        {/* Profile information */}
+        <section className="kp-profile-panel">
+          <div className="kp-profile-top">
+            <div className="kp-avatar">
               {user.profileImage ? (
                 <img
                   src={user.profileImage}
@@ -587,26 +535,24 @@ function Profile() {
               )}
             </div>
 
-            {/* Profile Actions */}
-            <div className="flex flex-wrap gap-3 md:mb-2">
+            <div className="kp-profile-actions">
               <button
-                className="rounded-xl border px-6 py-3 font-semibold transition hover:opacity-80"
-                style={{
-                  ...surfaceStyle,
-                  ...primaryTextStyle,
-                }}
+                type="button"
+                className="kp-action-button"
               >
+                <span aria-hidden="true">↗</span>
                 Share Profile
               </button>
+
+              {isOwnProfile && <MobileProfileMenu />}
 
               {!isOwnProfile && currentUser && (
                 <button
                   type="button"
                   onClick={handleBlockToggle}
-                  className="rounded-xl border px-6 py-3 font-semibold transition hover:opacity-80"
+                  className="kp-action-button"
                   style={{
-                    ...surfaceStyle,
-                    color: isBlockedByMe ? "#16a34a" : "#ef4444",
+                    color: isBlockedByMe ? "#78AAA3" : "#ef7777",
                   }}
                 >
                   {isBlockedByMe ? "Unblock User" : "Block User"}
@@ -615,58 +561,27 @@ function Profile() {
             </div>
           </div>
 
-          {/* User Details */}
-          <div className="mt-6">
-            <h1
-              className="text-3xl font-bold"
-              style={primaryTextStyle}
-            >
-              {displayName}
-            </h1>
+          <div className="kp-user-details">
+            <h1 className="kp-display-name">{displayName}</h1>
+            <p className="kp-username">@{displayUsername}</p>
 
-            <p className="mt-1" style={secondaryTextStyle}>
-              @{displayUsername}
-            </p>
-
-            <p
-              className="mt-5 max-w-2xl whitespace-pre-wrap leading-relaxed"
-              style={primaryTextStyle}
-            >
+            <p className="kp-bio">
               {user.bio || "No bio added yet."}
             </p>
 
             {user.location && (
-              <p
-                className="mt-4 flex items-center gap-2 text-sm"
-                style={secondaryTextStyle}
-              >
-                <span>📍</span>
+              <p className="kp-location">
+                <span aria-hidden="true">⌖</span>
                 {user.location}
               </p>
             )}
 
             {interests && interests.length > 0 && (
-              <div className="mt-5">
-                <p
-                  className="mb-3 text-sm font-medium"
-                  style={secondaryTextStyle}
-                >
-                  Interests
-                </p>
-
+              <div className="kp-interests">
+                <p className="kp-section-label">Interests</p>
                 <div className="flex flex-wrap gap-2">
                   {interests.map((interest, index) => (
-                    <span
-                      key={index}
-                      className="rounded-full border px-4 py-2 text-sm"
-                      style={{
-                        borderColor:
-                          "color-mix(in srgb, var(--accent) 30%, transparent)",
-                        backgroundColor:
-                          "color-mix(in srgb, var(--accent) 10%, transparent)",
-                        color: "var(--accent-hover)",
-                      }}
-                    >
+                    <span key={index} className="kp-interest-chip">
                       {interest}
                     </span>
                   ))}
@@ -674,96 +589,74 @@ function Profile() {
               </div>
             )}
 
-            {/* Profile Statistics */}
-            <div className="mt-7 flex flex-wrap gap-8">
-              <div>
-                <p className="text-xl font-bold" style={primaryTextStyle}>
-                  {userPosts.length}
-                </p>
-                <p className="text-sm" style={secondaryTextStyle}>
-                  Posts
-                </p>
+            {/* Statistics */}
+            <div className="kp-stats">
+              <div className="kp-stat">
+                <p className="kp-stat-number">{userPosts.length}</p>
+                <p className="kp-stat-label">Posts</p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setActiveFollowList("Followers")}
-                className="text-left transition hover:opacity-70"
+                className="kp-stat"
                 aria-label={`View ${followerCount} followers`}
               >
-                <p className="text-xl font-bold" style={primaryTextStyle}>
-                  {followerCount}
-                </p>
-                <p className="text-sm" style={secondaryTextStyle}>
-                  Followers
-                </p>
+                <p className="kp-stat-number">{followerCount}</p>
+                <p className="kp-stat-label">Followers</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveFollowList("Following")}
-                className="text-left transition hover:opacity-70"
+                className="kp-stat"
                 aria-label={`View ${followingCount} following`}
               >
-                <p className="text-xl font-bold" style={primaryTextStyle}>
-                  {followingCount}
-                </p>
-                <p className="text-sm" style={secondaryTextStyle}>
-                  Following
-                </p>
+                <p className="kp-stat-number">{followingCount}</p>
+                <p className="kp-stat-label">Following</p>
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Create Post - Own Profile Only */}
         {isOwnProfile && <CreatePost />}
 
-        {/* Profile Tabs */}
-        <div
-          className="mt-8 border-b"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <div className="flex gap-8 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`shrink-0 border-b-2 px-2 py-4 font-semibold transition ${
-                  activeTab === tab
-                    ? "border-violet-500 text-violet-500"
-                    : "border-transparent hover:text-violet-500"
-                }`}
-                style={
-                  activeTab === tab
-                    ? undefined
-                    : secondaryTextStyle
-                }
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Tabs */}
+        <nav className="kp-tabs" aria-label="Profile sections">
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              aria-current={activeTab === tab ? "page" : undefined}
+              className={`kp-tab ${
+                activeTab === tab ? "kp-tab-active" : ""
+              }`}
+            >
+              {tab}
+              {tab === "Photos" && photoCount > 0 && (
+                <span className="kp-tab-count">{photoCount}</span>
+              )}
+              {tab === "Videos" && videoCount > 0 && (
+                <span className="kp-tab-count">{videoCount}</span>
+              )}
+            </button>
+          ))}
+        </nav>
 
-        {/* Tab Content */}
+        {/* Tab content */}
         <div className="min-h-[300px]">
           {activeTab === "Posts" && (
-            <div className="space-y-5 py-8">
+            <div className="space-y-4 py-5 md:space-y-5 md:py-8">
               {userPosts.length > 0 ? (
                 userPosts.map((post) => (
                   <PostComponent key={post.id} post={post} />
                 ))
               ) : (
-                <div className="py-20 text-center">
-                  <div className="mb-4 text-5xl">📝</div>
-                  <h2
-                    className="text-xl font-semibold"
-                    style={primaryTextStyle}
-                  >
-                    No posts yet
-                  </h2>
-                  <p className="mt-3" style={secondaryTextStyle}>
+                <div className="kp-empty-state">
+                  <div className="kp-empty-icon">✳</div>
+                  <h2>No posts yet</h2>
+                  <p>
                     {isOwnProfile
                       ? "Share your moments and let people discover your world."
                       : "This user hasn't shared any posts yet."}
@@ -774,13 +667,12 @@ function Profile() {
           )}
 
           {activeTab === "Photos" && (
-            <div className="space-y-5 py-8">
+            <div className="space-y-4 py-5 md:space-y-5 md:py-8">
               {postsWithPhotos.length > 0 ? (
                 <>
-                  <p className="text-sm" style={secondaryTextStyle}>
+                  <p className="kp-gallery-count">
                     {photoCount} {photoCount === 1 ? "photo" : "photos"}
                   </p>
-
                   {postsWithPhotos.map((post) => (
                     <MediaCarousel
                       key={post.id}
@@ -792,30 +684,22 @@ function Profile() {
                   ))}
                 </>
               ) : (
-                <div className="py-20 text-center">
-                  <div className="mb-4 text-5xl">📸</div>
-                  <h2
-                    className="text-xl font-semibold"
-                    style={primaryTextStyle}
-                  >
-                    No photos shared yet
-                  </h2>
-                  <p className="mt-3" style={secondaryTextStyle}>
-                    Photos shared on Kizuna will appear here.
-                  </p>
+                <div className="kp-empty-state">
+                  <div className="kp-empty-icon">▧</div>
+                  <h2>No photos shared yet</h2>
+                  <p>Photos shared on Kizuna will appear here.</p>
                 </div>
               )}
             </div>
           )}
 
           {activeTab === "Videos" && (
-            <div className="space-y-5 py-8">
+            <div className="space-y-4 py-5 md:space-y-5 md:py-8">
               {postsWithVideos.length > 0 ? (
                 <>
-                  <p className="text-sm" style={secondaryTextStyle}>
+                  <p className="kp-gallery-count">
                     {videoCount} {videoCount === 1 ? "video" : "videos"}
                   </p>
-
                   {postsWithVideos.map((post) => (
                     <MediaCarousel
                       key={post.id}
@@ -827,115 +711,60 @@ function Profile() {
                   ))}
                 </>
               ) : (
-                <div className="py-20 text-center">
-                  <div className="mb-4 text-5xl">🎬</div>
-                  <h2
-                    className="text-xl font-semibold"
-                    style={primaryTextStyle}
-                  >
-                    No videos shared yet
-                  </h2>
-                  <p className="mt-3" style={secondaryTextStyle}>
-                    Videos shared on Kizuna will appear here.
-                  </p>
+                <div className="kp-empty-state">
+                  <div className="kp-empty-icon">▷</div>
+                  <h2>No videos shared yet</h2>
+                  <p>Videos shared on Kizuna will appear here.</p>
                 </div>
               )}
             </div>
           )}
 
           {activeTab === "About" && (
-            <div className="py-10">
-              <h2
-                className="mb-6 text-2xl font-bold"
-                style={primaryTextStyle}
-              >
-                About {displayName}
-              </h2>
+            <div className="kp-about-section">
+              <h2>About {displayName}</h2>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-xl border p-5" style={surfaceStyle}>
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Full Name
-                  </p>
-                  <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    {user.fullName || "Not provided"}
-                  </p>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+                <div className="kp-about-card">
+                  <p>Full Name</p>
+                  <span>{user.fullName || "Not provided"}</span>
                 </div>
 
-                <div className="rounded-xl border p-5" style={surfaceStyle}>
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Username
-                  </p>
-                  <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    @{displayUsername}
-                  </p>
+                <div className="kp-about-card">
+                  <p>Username</p>
+                  <span>@{displayUsername}</span>
                 </div>
 
-                <div className="rounded-xl border p-5" style={surfaceStyle}>
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Email Address
-                  </p>
-                  <p
-                    className="mt-2 break-all font-medium"
-                    style={primaryTextStyle}
-                  >
+                <div className="kp-about-card">
+                  <p>Email Address</p>
+                  <span className="break-all">
                     {isOwnProfile ? user.email || "Not provided" : "Private"}
-                  </p>
+                  </span>
                 </div>
 
-                <div className="rounded-xl border p-5" style={surfaceStyle}>
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Location
-                  </p>
-                  <p className="mt-2 font-medium" style={primaryTextStyle}>
-                    {user.location || "Not provided"}
-                  </p>
+                <div className="kp-about-card">
+                  <p>Location</p>
+                  <span>{user.location || "Not provided"}</span>
                 </div>
 
-                <div
-                  className="rounded-xl border p-5 md:col-span-2"
-                  style={surfaceStyle}
-                >
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Bio
-                  </p>
-                  <p
-                    className="mt-2 whitespace-pre-wrap leading-relaxed"
-                    style={primaryTextStyle}
-                  >
+                <div className="kp-about-card md:col-span-2">
+                  <p>Bio</p>
+                  <span className="whitespace-pre-wrap">
                     {user.bio || "No bio added yet."}
-                  </p>
+                  </span>
                 </div>
 
-                <div
-                  className="rounded-xl border p-5 md:col-span-2"
-                  style={surfaceStyle}
-                >
-                  <p className="text-sm" style={secondaryTextStyle}>
-                    Interests
-                  </p>
-
+                <div className="kp-about-card md:col-span-2">
+                  <p>Interests</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {interests && interests.length > 0 ? (
                       interests.map((interest, index) => (
-                        <span
-                          key={index}
-                          className="rounded-full border px-4 py-2 text-sm"
-                          style={{
-                            borderColor:
-                              "color-mix(in srgb, var(--accent) 30%, transparent)",
-                            backgroundColor:
-                              "color-mix(in srgb, var(--accent) 10%, transparent)",
-                            color: "var(--accent-hover)",
-                          }}
-                        >
+                        <span key={index} className="kp-interest-chip">
                           {interest}
                         </span>
                       ))
                     ) : (
-                      <p style={primaryTextStyle}>
-                        No interests added yet.
-                      </p>
+                      <span>No interests added yet.</span>
                     )}
                   </div>
                 </div>
@@ -945,36 +774,23 @@ function Profile() {
         </div>
       </div>
 
-      {/* Followers / Following Modal */}
+      {/* Followers / Following modal */}
       {activeFollowList && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-sm"
+          className="kp-modal-backdrop"
           onClick={() => setActiveFollowList(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="follow-list-title"
-            className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl"
-            style={{
-              backgroundColor: "var(--bg-secondary)",
-              borderColor: "var(--border)",
-            }}
+            className="kp-follow-modal"
             onClick={(event) => event.stopPropagation()}
           >
-            <div
-              className="flex items-center justify-between border-b px-5 py-4"
-              style={{ borderColor: "var(--border)" }}
-            >
+            <div className="kp-modal-header">
               <div>
-                <h2
-                  id="follow-list-title"
-                  className="text-lg font-bold"
-                  style={primaryTextStyle}
-                >
-                  {activeFollowList}
-                </h2>
-                <p className="mt-1 text-xs" style={secondaryTextStyle}>
+                <h2 id="follow-list-title">{activeFollowList}</h2>
+                <p>
                   {followListUsers.length}{" "}
                   {followListUsers.length === 1 ? "person" : "people"}
                 </p>
@@ -984,83 +800,777 @@ function Profile() {
                 type="button"
                 onClick={() => setActiveFollowList(null)}
                 aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-black/10 dark:hover:bg-white/10"
-                style={primaryTextStyle}
+                className="kp-modal-close"
               >
                 ×
               </button>
             </div>
 
-            <div className="overflow-y-auto p-3">
+            <div className="kp-follow-list">
               {followListUsers.length > 0 ? (
-                <div className="space-y-1">
-                  {followListUsers.map((profile) => (
-                    <Link
-                      key={normalizeUsername(profile.username)}
-                      to={`/profile/${encodeURIComponent(profile.username)}`}
-                      onClick={() => setActiveFollowList(null)}
-                      className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-black/5 dark:hover:bg-white/5"
-                    >
-                      <div
-                        className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-lg font-bold text-white"
-                        style={{ backgroundColor: "var(--accent)" }}
-                      >
-                        {profile.profileImage ? (
-                          <img
-                            src={profile.profileImage}
-                            alt={profile.fullName}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          profile.fullName.charAt(0).toUpperCase()
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="truncate font-semibold"
-                          style={primaryTextStyle}
-                        >
-                          {profile.fullName}
-                        </p>
-                        <p
-                          className="truncate text-sm"
-                          style={secondaryTextStyle}
-                        >
-                          @{profile.username}
-                        </p>
-                      </div>
-
-                      <span
-                        className="text-lg"
-                        style={secondaryTextStyle}
-                      >
-                        ›
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <div className="px-4 py-12 text-center">
-                  <div className="mb-3 text-4xl">👥</div>
-                  <p
-                    className="font-semibold"
-                    style={primaryTextStyle}
+                followListUsers.map((profile) => (
+                  <Link
+                    key={normalizeUsername(profile.username)}
+                    to={`/profile/${encodeURIComponent(profile.username)}`}
+                    onClick={() => setActiveFollowList(null)}
+                    className="kp-follow-person"
                   >
-                    No {activeFollowList.toLowerCase()} yet
-                  </p>
-                  <p className="mt-2 text-sm" style={secondaryTextStyle}>
+                    <div className="kp-follow-avatar">
+                      {profile.profileImage ? (
+                        <img
+                          src={profile.profileImage}
+                          alt={profile.fullName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        profile.fullName.charAt(0).toUpperCase()
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p>{profile.fullName}</p>
+                      <span>@{profile.username}</span>
+                    </div>
+
+                    <span className="kp-follow-chevron">›</span>
+                  </Link>
+                ))
+              ) : (
+                <div className="kp-empty-follow">
+                  <div className="kp-empty-icon">◎</div>
+                  <p>No {activeFollowList.toLowerCase()} yet</p>
+                  <span>
                     People will appear here when they{" "}
                     {activeFollowList === "Followers"
                       ? "follow this account."
                       : "are followed by this account."}
-                  </p>
+                  </span>
                 </div>
               )}
             </div>
           </div>
         </div>
       )}
+
+      <style>{`
+        .kizuna-profile {
+          --kp-sea: #78AAA3;
+          --kp-mint: #A3C4B5;
+          --kp-aqua: #83B8C2;
+        }
+
+        .kp-cover {
+          position: relative;
+          height: 9rem;
+          overflow: hidden;
+          border: 1px solid color-mix(in srgb, var(--kp-sea) 25%, var(--border));
+          border-radius: 1.25rem;
+          background:
+            radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--kp-aqua) 25%, transparent), transparent 42%),
+            linear-gradient(115deg, color-mix(in srgb, var(--kp-sea) 35%, var(--bg-secondary)), var(--bg-secondary) 55%, var(--bg-card));
+        }
+
+        .kp-cover-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(5, 15, 20, .25), transparent 70%);
+          pointer-events: none;
+        }
+
+        .kp-cover-decoration {
+          position: absolute;
+          width: 10rem;
+          height: 10rem;
+          right: -3rem;
+          top: -5rem;
+          border: 1px solid rgba(163, 196, 181, .18);
+          border-radius: 50%;
+          box-shadow: 0 0 0 1.5rem rgba(163, 196, 181, .035), 0 0 0 3rem rgba(163, 196, 181, .025);
+          pointer-events: none;
+        }
+
+        .kp-profile-panel {
+          position: relative;
+          margin-top: -.1rem;
+          padding: 0 1rem 1.25rem;
+          border: 1px solid var(--border);
+          border-top: 0;
+          border-radius: 0 0 1.25rem 1.25rem;
+          background: var(--bg-secondary);
+        }
+
+        .kp-profile-top {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 1rem;
+          margin-top: -3.25rem;
+        }
+
+        .kp-avatar {
+          display: flex;
+          width: 7rem;
+          height: 7rem;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          border: 5px solid var(--bg-secondary);
+          border-radius: 50%;
+          background: linear-gradient(145deg, var(--kp-sea), #527e7a);
+          color: #f4fbf9;
+          font-size: 2.5rem;
+          font-weight: 750;
+          box-shadow: 0 8px 25px rgba(0, 0, 0, .18);
+        }
+
+        .kp-profile-actions {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: .5rem;
+          padding-bottom: .35rem;
+        }
+
+        .kp-action-button {
+          display: inline-flex;
+          min-height: 2.65rem;
+          align-items: center;
+          justify-content: center;
+          gap: .4rem;
+          padding: .65rem .95rem;
+          border: 1px solid var(--border);
+          border-radius: .9rem;
+          background: var(--bg-card);
+          color: var(--text-primary);
+          font-size: .8rem;
+          font-weight: 650;
+          transition: border-color .2s ease, background .2s ease, transform .2s ease;
+        }
+
+        .kp-action-button:hover {
+          border-color: var(--kp-sea);
+          transform: translateY(-1px);
+        }
+
+        .kp-user-details {
+          margin-top: 1rem;
+        }
+
+        .kp-display-name {
+          color: var(--text-primary);
+          font-size: 1.45rem;
+          font-weight: 780;
+          letter-spacing: -.035em;
+          line-height: 1.2;
+        }
+
+        .kp-username {
+          margin-top: .3rem;
+          color: var(--text-secondary);
+          font-size: .85rem;
+        }
+
+        .kp-bio {
+          max-width: 42rem;
+          margin-top: 1rem;
+          color: var(--text-primary);
+          font-size: .9rem;
+          line-height: 1.7;
+          white-space: pre-wrap;
+        }
+
+        .kp-location {
+          display: flex;
+          align-items: center;
+          gap: .45rem;
+          margin-top: .8rem;
+          color: var(--text-secondary);
+          font-size: .8rem;
+        }
+
+        .kp-location span {
+          color: var(--kp-sea);
+          font-size: 1rem;
+        }
+
+        .kp-interests {
+          margin-top: 1.1rem;
+        }
+
+        .kp-section-label {
+          margin-bottom: .55rem;
+          color: var(--text-secondary);
+          font-size: .75rem;
+          font-weight: 650;
+          letter-spacing: .04em;
+          text-transform: uppercase;
+        }
+
+        .kp-interest-chip {
+          display: inline-flex;
+          align-items: center;
+          border: 1px solid color-mix(in srgb, var(--kp-sea) 30%, var(--border));
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--kp-sea) 11%, var(--bg-card));
+          padding: .42rem .8rem;
+          color: var(--kp-mint);
+          font-size: .75rem;
+          font-weight: 550;
+        }
+
+        .kp-stats {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 2rem;
+          margin-top: 1.6rem;
+        }
+
+        .kp-stat {
+          min-width: 4rem;
+          text-align: left;
+        }
+
+        .kp-stat-number {
+          color: var(--text-primary);
+          font-size: 1.2rem;
+          font-weight: 780;
+          line-height: 1.2;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .kp-stat-label {
+          margin-top: .25rem;
+          color: var(--text-secondary);
+          font-size: .78rem;
+        }
+
+        .kp-tabs {
+          display: flex;
+          gap: 1.75rem;
+          overflow-x: auto;
+          margin-top: 1.75rem;
+          border-bottom: 1px solid var(--border);
+          scrollbar-width: none;
+        }
+
+        .kp-tabs::-webkit-scrollbar {
+          display: none;
+        }
+
+        .kp-tab {
+          position: relative;
+          display: inline-flex;
+          flex-shrink: 0;
+          align-items: center;
+          gap: .4rem;
+          padding: .9rem .15rem;
+          border: 0;
+          background: transparent;
+          color: var(--text-secondary);
+          font-size: .9rem;
+          font-weight: 650;
+          transition: color .2s ease;
+        }
+
+        .kp-tab::after {
+          position: absolute;
+          right: 0;
+          bottom: -1px;
+          left: 0;
+          height: 2px;
+          border-radius: 99px;
+          background: var(--kp-sea);
+          content: "";
+          transform: scaleX(0);
+          transition: transform .2s ease;
+        }
+
+        .kp-tab:hover,
+        .kp-tab-active {
+          color: var(--kp-mint);
+        }
+
+        .kp-tab-active::after {
+          transform: scaleX(1);
+        }
+
+        .kp-tab-count {
+          display: inline-flex;
+          min-width: 1.2rem;
+          height: 1.2rem;
+          align-items: center;
+          justify-content: center;
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--kp-sea) 16%, var(--bg-card));
+          color: var(--kp-mint);
+          font-size: .65rem;
+        }
+
+        .kp-empty-state {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 3.5rem 1rem;
+          text-align: center;
+        }
+
+        .kp-empty-icon {
+          display: flex;
+          width: 3.5rem;
+          height: 3.5rem;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 1rem;
+          border: 1px solid color-mix(in srgb, var(--kp-sea) 25%, var(--border));
+          border-radius: 1.2rem;
+          background: color-mix(in srgb, var(--kp-sea) 10%, var(--bg-card));
+          color: var(--kp-mint);
+          font-size: 1.7rem;
+        }
+
+        .kp-empty-state h2 {
+          color: var(--text-primary);
+          font-size: 1.05rem;
+          font-weight: 700;
+        }
+
+        .kp-empty-state p {
+          max-width: 22rem;
+          margin-top: .5rem;
+          color: var(--text-secondary);
+          font-size: .85rem;
+          line-height: 1.6;
+        }
+
+        .kp-gallery-count {
+          color: var(--text-secondary);
+          font-size: .8rem;
+        }
+
+        .kp-media-card {
+          overflow: hidden;
+          border: 1px solid var(--border);
+          border-radius: 1.15rem;
+          background: var(--bg-card);
+          padding: .8rem;
+        }
+
+        .kp-media-caption {
+          margin-bottom: .8rem;
+          color: var(--text-primary);
+          font-size: .875rem;
+          line-height: 1.6;
+          white-space: pre-wrap;
+        }
+
+        .kp-media-stage {
+          position: relative;
+          display: flex;
+          min-height: 11rem;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          border-radius: .85rem;
+          background: #05070b;
+        }
+
+        .kp-carousel-arrow {
+          position: absolute;
+          top: 50%;
+          display: flex;
+          width: 2.5rem;
+          height: 2.5rem;
+          align-items: center;
+          justify-content: center;
+          transform: translateY(-50%);
+          border: 1px solid rgba(255,255,255,.15);
+          border-radius: 50%;
+          background: rgba(0,0,0,.65);
+          color: white;
+          font-size: 1.8rem;
+          line-height: 1;
+        }
+
+        .kp-media-date {
+          margin-top: .85rem;
+          color: var(--text-secondary);
+          font-size: .7rem;
+        }
+
+        .kp-about-section {
+          padding: 1.5rem 0;
+        }
+
+        .kp-about-section h2 {
+          margin-bottom: 1.1rem;
+          color: var(--text-primary);
+          font-size: 1.25rem;
+          font-weight: 750;
+        }
+
+        .kp-about-card {
+          min-width: 0;
+          border: 1px solid var(--border);
+          border-radius: 1rem;
+          background: var(--bg-card);
+          padding: 1rem;
+        }
+
+        .kp-about-card > p {
+          color: var(--text-secondary);
+          font-size: .75rem;
+        }
+
+        .kp-about-card > span {
+          display: block;
+          margin-top: .55rem;
+          color: var(--text-primary);
+          font-size: .9rem;
+          font-weight: 550;
+          line-height: 1.6;
+        }
+
+        .kp-modal-backdrop {
+          position: fixed;
+          z-index: 100;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1.25rem;
+          background: rgba(0,0,0,.65);
+          backdrop-filter: blur(8px);
+        }
+
+        .kp-follow-modal {
+          display: flex;
+          width: 100%;
+          max-width: 28rem;
+          max-height: 80vh;
+          flex-direction: column;
+          overflow: hidden;
+          border: 1px solid var(--border);
+          border-radius: 1.25rem;
+          background: var(--bg-secondary);
+          box-shadow: 0 24px 70px rgba(0,0,0,.3);
+        }
+
+        .kp-modal-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid var(--border);
+          padding: 1rem 1.15rem;
+        }
+
+        .kp-modal-header h2 {
+          color: var(--text-primary);
+          font-size: 1rem;
+          font-weight: 750;
+        }
+
+        .kp-modal-header p {
+          margin-top: .25rem;
+          color: var(--text-secondary);
+          font-size: .75rem;
+        }
+
+        .kp-modal-close {
+          display: flex;
+          width: 2.35rem;
+          height: 2.35rem;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          color: var(--text-primary);
+          font-size: 1.5rem;
+        }
+
+        .kp-modal-close:hover {
+          background: color-mix(in srgb, var(--kp-sea) 12%, transparent);
+        }
+
+        .kp-follow-list {
+          overflow-y: auto;
+          padding: .5rem;
+        }
+
+        .kp-follow-person {
+          display: flex;
+          min-height: 4.4rem;
+          align-items: center;
+          gap: .8rem;
+          border-radius: .9rem;
+          padding: .65rem;
+          transition: background .2s ease;
+        }
+
+        .kp-follow-person:hover {
+          background: color-mix(in srgb, var(--kp-sea) 9%, transparent);
+        }
+
+        .kp-follow-avatar {
+          display: flex;
+          width: 2.8rem;
+          height: 2.8rem;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          border: 1px solid color-mix(in srgb, var(--kp-sea) 35%, var(--border));
+          border-radius: 50%;
+          background: var(--kp-sea);
+          color: #f4fbf9;
+          font-weight: 700;
+        }
+
+        .kp-follow-person p {
+          overflow: hidden;
+          color: var(--text-primary);
+          font-size: .875rem;
+          font-weight: 650;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .kp-follow-person span {
+          color: var(--text-secondary);
+          font-size: .75rem;
+        }
+
+        .kp-follow-chevron {
+          margin-left: auto;
+          font-size: 1.25rem !important;
+        }
+
+        .kp-empty-follow {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 2.5rem 1rem;
+          text-align: center;
+        }
+
+        .kp-empty-follow .kp-empty-icon {
+          margin-bottom: .8rem;
+        }
+
+        .kp-empty-follow p {
+          color: var(--text-primary);
+          font-size: .9rem;
+          font-weight: 700;
+        }
+
+        .kp-empty-follow > span {
+          max-width: 18rem;
+          margin-top: .4rem;
+          color: var(--text-secondary);
+          font-size: .75rem;
+          line-height: 1.5;
+        }
+
+        @media (max-width: 767px) {
+          .kp-cover {
+            height: 8.5rem;
+            border-radius: 1.15rem;
+          }
+
+          .kp-profile-panel {
+            padding: 0 .9rem 1.1rem;
+            border-radius: 0 0 1.15rem 1.15rem;
+          }
+
+          .kp-profile-top {
+            align-items: flex-end;
+            gap: .5rem;
+            margin-top: -2.8rem;
+          }
+
+          .kp-avatar {
+            width: 6rem;
+            height: 6rem;
+            border-width: 4px;
+            font-size: 2rem;
+          }
+
+          .kp-profile-actions {
+            gap: .4rem;
+            padding-bottom: .15rem;
+          }
+
+          .kp-action-button {
+            min-height: 2.45rem;
+            gap: .3rem;
+            padding: .55rem .7rem;
+            border-radius: .8rem;
+            font-size: .72rem;
+          }
+
+          .kp-user-details {
+            margin-top: .85rem;
+          }
+
+          .kp-display-name {
+            font-size: 1.3rem;
+          }
+
+          .kp-username {
+            font-size: .78rem;
+          }
+
+          .kp-bio {
+            margin-top: .8rem;
+            font-size: .84rem;
+            line-height: 1.65;
+          }
+
+          .kp-location {
+            margin-top: .7rem;
+            font-size: .75rem;
+          }
+
+          .kp-interests {
+            margin-top: .95rem;
+          }
+
+          .kp-interest-chip {
+            padding: .38rem .7rem;
+            font-size: .7rem;
+          }
+
+          .kp-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .55rem;
+            margin-top: 1.25rem;
+          }
+
+          .kp-stat {
+            display: flex;
+            min-width: 0;
+            min-height: 4.2rem;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            border-radius: .9rem;
+            background: var(--bg-card);
+            text-align: center;
+          }
+
+          .kp-stat-number {
+            font-size: 1.1rem;
+          }
+
+          .kp-stat-label {
+            margin-top: .2rem;
+            font-size: .68rem;
+          }
+
+          .kp-tabs {
+            gap: 1.25rem;
+            margin-top: 1.25rem;
+          }
+
+          .kp-tab {
+            padding: .8rem .1rem;
+            font-size: .82rem;
+          }
+
+          .kp-empty-state {
+            padding: 3rem .75rem;
+          }
+
+          .kp-media-card {
+            border-radius: 1rem;
+            padding: .65rem;
+          }
+
+          .kp-media-stage {
+            min-height: 10rem;
+            border-radius: .75rem;
+          }
+
+          .kp-carousel-arrow {
+            width: 2.25rem;
+            height: 2.25rem;
+          }
+
+          .kp-about-section {
+            padding: 1.25rem 0;
+          }
+
+          .kp-about-section h2 {
+            margin-bottom: .9rem;
+            font-size: 1.1rem;
+          }
+
+          .kp-about-card {
+            border-radius: .9rem;
+            padding: .9rem;
+          }
+
+          .kp-modal-backdrop {
+            align-items: flex-end;
+            padding: .65rem;
+          }
+
+          .kp-follow-modal {
+            max-height: min(76vh, 40rem);
+            border-radius: 1.35rem;
+          }
+
+          .kp-modal-header {
+            padding: .95rem 1rem;
+          }
+
+          .kp-follow-list {
+            padding: .45rem;
+          }
+
+          .kp-follow-person {
+            min-height: 4.25rem;
+            padding: .6rem;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .kp-profile-top {
+            align-items: center;
+          }
+
+          .kp-avatar {
+            width: 5.25rem;
+            height: 5.25rem;
+            font-size: 1.8rem;
+          }
+
+          .kp-action-button {
+            padding: .5rem .55rem;
+            font-size: .67rem;
+          }
+
+          .kp-stats {
+            gap: .35rem;
+          }
+
+          .kp-stat {
+            min-height: 3.9rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kp-action-button,
+          .kp-tab,
+          .kp-tab::after,
+          .kp-follow-person {
+            transition: none;
+          }
+        }
+      `}</style>
     </main>
   );
 }

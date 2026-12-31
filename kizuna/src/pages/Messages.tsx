@@ -75,7 +75,6 @@ function Messages() {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [memberSearch, setMemberSearch] = useState("");
 
-  // Forces both search lists to recalculate after block changes.
   const [blockVersion, setBlockVersion] = useState(0);
 
   useEffect(() => {
@@ -137,8 +136,6 @@ function Messages() {
     }
   }, [selectedConversation, currentUsername]);
 
-  // Refresh conversations, visible messages and search results
-  // whenever a block or unblock action happens.
   useEffect(() => {
     const refreshAfterBlockChange = () => {
       setBlockVersion((previous) => previous + 1);
@@ -157,10 +154,7 @@ function Messages() {
       refreshAfterBlockChange
     );
 
-    window.addEventListener(
-      "storage",
-      refreshAfterBlockChange
-    );
+    window.addEventListener("storage", refreshAfterBlockChange);
 
     return () => {
       window.removeEventListener(
@@ -168,14 +162,10 @@ function Messages() {
         refreshAfterBlockChange
       );
 
-      window.removeEventListener(
-        "storage",
-        refreshAfterBlockChange
-      );
+      window.removeEventListener("storage", refreshAfterBlockChange);
     };
   }, [selectedConversation, currentUsername]);
 
-  // Personal message search excludes users involved in a block.
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -196,7 +186,6 @@ function Messages() {
     });
   }, [users, search, currentUsername, blockVersion]);
 
-  // The same restriction applies when selecting members for a new group.
   const filteredGroupUsers = useMemo(() => {
     const query = memberSearch.trim().toLowerCase();
 
@@ -217,7 +206,6 @@ function Messages() {
   }, [users, memberSearch, currentUsername, blockVersion]);
 
   const handleSelectUser = (user: UserProfile) => {
-    // Extra protection against selecting a user from stale search results.
     if (
       hasBlockingRelationship(currentUsername, user.username)
     ) {
@@ -238,8 +226,7 @@ function Messages() {
         ) &&
         conversation.participants.some(
           (participant) =>
-            participant.toLowerCase() ===
-            user.username.toLowerCase()
+            participant.toLowerCase() === user.username.toLowerCase()
         )
     );
 
@@ -499,7 +486,7 @@ function Messages() {
   if (!currentUsername) {
     return (
       <main
-        className="mx-auto min-h-screen max-w-7xl px-4 py-10"
+        className="kizuna-messages-page mx-auto min-h-screen max-w-7xl px-4 py-10"
         style={{
           backgroundColor: "var(--bg-primary)",
           color: "var(--text-primary)",
@@ -507,8 +494,7 @@ function Messages() {
       >
         <h1 className="text-3xl font-bold">Messages</h1>
 
-        <div
-          className="mt-6 rounded-2xl border p-8 text-center"
+        <div className="mt-6 rounded-2xl border p-8 text-center"
           style={{
             backgroundColor: "var(--bg-card)",
             borderColor: "var(--border)",
@@ -523,7 +509,7 @@ function Messages() {
 
   return (
     <main
-      className="mx-auto min-h-screen max-w-7xl px-4 py-8 md:px-6"
+      className="kizuna-messages-page mx-auto min-h-screen max-w-7xl px-4 py-8 md:px-6"
       style={{
         backgroundColor: "var(--bg-primary)",
         color: "var(--text-primary)",
@@ -547,16 +533,153 @@ function Messages() {
               cubic-bezier(0.22, 1, 0.36, 1) both;
           }
 
+          .kizuna-messages-page {
+            --messages-accent: #78aaa3;
+            --messages-accent-soft: rgba(120, 170, 163, 0.12);
+            --messages-accent-border: rgba(120, 170, 163, 0.28);
+          }
+
+          .kizuna-messages-page button:focus-visible,
+          .kizuna-messages-page input:focus-visible,
+          .kizuna-messages-page textarea:focus-visible {
+            outline: 2px solid var(--messages-accent);
+            outline-offset: 2px;
+          }
+
+          @media (max-width: 767px) {
+            .kizuna-messages-page {
+              min-height: 0;
+              padding: 12px 12px 92px;
+              overflow: hidden;
+            }
+
+            .kizuna-messages-heading {
+              margin-bottom: 12px;
+            }
+
+            .kizuna-messages-heading .messages-eyebrow {
+              font-size: 10px;
+              letter-spacing: 0.16em;
+              color: var(--messages-accent);
+            }
+
+            .kizuna-messages-heading h1 {
+              margin-top: 3px;
+              font-size: 25px;
+              line-height: 1.2;
+            }
+
+            .kizuna-messages-heading p {
+              margin-top: 4px;
+              font-size: 12px;
+            }
+
+            .kizuna-messages-shell {
+              height: calc(100dvh - 174px);
+              min-height: 390px;
+              max-height: 760px;
+              border-radius: 22px;
+              border-color: var(--messages-accent-border);
+              box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
+            }
+
+            .kizuna-messages-inbox-header {
+              padding: 14px;
+              background: var(--bg-card);
+            }
+
+            .kizuna-messages-inbox-header h2 {
+              font-size: 16px;
+            }
+
+            .kizuna-messages-page input,
+            .kizuna-messages-page textarea {
+              border-radius: 14px;
+            }
+
+            .kizuna-messages-page input:focus {
+              border-color: var(--messages-accent);
+              box-shadow: 0 0 0 3px var(--messages-accent-soft);
+            }
+
+            .kizuna-messages-page .messages-create-group-button {
+              min-height: 40px;
+              border: 1px solid var(--messages-accent-border);
+              border-radius: 13px;
+              background: var(--messages-accent-soft);
+              color: var(--messages-accent);
+              font-size: 12px;
+              font-weight: 700;
+            }
+
+            .kizuna-messages-page .messages-create-group-button:hover {
+              background: var(--messages-accent-soft);
+            }
+
+            .kizuna-messages-page .messages-user-result:hover {
+              background: var(--messages-accent-soft);
+            }
+
+            .kizuna-messages-page .messages-user-avatar {
+              background: var(--messages-accent);
+              color: #10211f;
+            }
+
+            .kizuna-messages-page .messages-modal-overlay {
+              align-items: flex-end;
+              padding: 0;
+            }
+
+            .kizuna-messages-page .messages-group-modal {
+              width: 100%;
+              max-width: none;
+              max-height: 88dvh;
+              padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+              border-radius: 26px 26px 0 0;
+              border-bottom: 0;
+              animation: messagesSheetEnter 240ms ease-out both;
+            }
+
+            .kizuna-messages-page .messages-modal-actions {
+              position: sticky;
+              bottom: 0;
+              padding-top: 12px;
+              background: var(--bg-card);
+            }
+
+            .kizuna-messages-page .messages-modal-actions button {
+              min-height: 44px;
+              border-radius: 14px;
+            }
+
+            .kizuna-messages-page .messages-selected-member {
+              background: var(--messages-accent-soft);
+              color: var(--messages-accent);
+            }
+          }
+
+          @keyframes messagesSheetEnter {
+            from {
+              opacity: 0.7;
+              transform: translateY(24px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
           @media (prefers-reduced-motion: reduce) {
-            .messages-content-enter {
+            .messages-content-enter,
+            .kizuna-messages-page .messages-group-modal {
               animation: none;
             }
           }
         `}
       </style>
 
-      <div className="mb-7">
-        <span className="text-sm font-semibold uppercase tracking-[0.2em] text-pink-500">
+      <div className="kizuna-messages-heading mb-7">
+        <span className="messages-eyebrow text-sm font-semibold uppercase tracking-[0.2em]">
           Stay Connected
         </span>
 
@@ -573,7 +696,7 @@ function Messages() {
       </div>
 
       <div
-        className="h-[650px] overflow-hidden rounded-2xl border shadow-xl"
+        className="kizuna-messages-shell h-[650px] overflow-hidden rounded-2xl border shadow-xl"
         style={{
           backgroundColor: "var(--bg-card)",
           borderColor: "var(--border)",
@@ -582,7 +705,7 @@ function Messages() {
         {!selectedConversation ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col">
             <div
-              className="border-b p-5"
+              className="kizuna-messages-inbox-header border-b p-5"
               style={{ borderColor: "var(--border)" }}
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -591,7 +714,7 @@ function Messages() {
                 <button
                   type="button"
                   onClick={() => setShowCreateGroup(true)}
-                  className="rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
+                  className="messages-create-group-button rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
                 >
                   + Create Group
                 </button>
@@ -618,7 +741,7 @@ function Messages() {
                         key={user.username}
                         type="button"
                         onClick={() => handleSelectUser(user)}
-                        className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
+                        className="messages-user-result flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
                       >
                         {user.profileImage ? (
                           <img
@@ -627,13 +750,13 @@ function Messages() {
                             className="h-10 w-10 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
+                          <div className="messages-user-avatar flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
                             {user.fullName.charAt(0).toUpperCase()}
                           </div>
                         )}
 
-                        <div>
-                          <p className="text-sm font-medium">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
                             {user.fullName}
                           </p>
 
@@ -700,10 +823,9 @@ function Messages() {
         )}
       </div>
 
-      {/* Create Group Modal */}
       {showCreateGroup && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="messages-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               resetGroupForm();
@@ -711,7 +833,7 @@ function Messages() {
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="messages-group-modal max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
             style={{
               backgroundColor: "var(--bg-card)",
               borderColor: "var(--border)",
@@ -829,7 +951,7 @@ function Messages() {
                       onClick={() =>
                         toggleGroupMember(user.username)
                       }
-                      className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
+                      className="messages-user-result flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
                     >
                       {user.profileImage ? (
                         <img
@@ -838,7 +960,7 @@ function Messages() {
                           className="h-10 w-10 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
+                        <div className="messages-user-avatar flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
                           {user.fullName.charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -890,7 +1012,7 @@ function Messages() {
                     key={username}
                     type="button"
                     onClick={() => toggleGroupMember(username)}
-                    className="rounded-full bg-pink-500/10 px-3 py-1.5 text-xs font-medium text-pink-500 transition hover:bg-pink-500/20"
+                    className="messages-selected-member rounded-full bg-pink-500/10 px-3 py-1.5 text-xs font-medium text-pink-500 transition hover:bg-pink-500/20"
                   >
                     @{username} ×
                   </button>
@@ -898,7 +1020,7 @@ function Messages() {
               </div>
             )}
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="messages-modal-actions mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={resetGroupForm}

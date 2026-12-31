@@ -184,26 +184,27 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
   return (
     <>
       <section
-        className="rounded-2xl border p-4"
+        className="overflow-hidden rounded-[1.4rem] border p-4 shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:rounded-2xl sm:p-4"
         style={{
           backgroundColor: "var(--bg-secondary)",
           borderColor: "var(--border)",
         }}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
+        {/* Header */}
+        <div className="mb-5 flex items-center justify-between gap-3 sm:mb-4">
+          <div className="min-w-0">
             <h2
-              className="text-base font-semibold"
+              className="text-base font-bold tracking-tight"
               style={{ color: "var(--text-primary)" }}
             >
               Stories
             </h2>
 
             <p
-              className="mt-0.5 text-xs"
+              className="mt-1 text-xs"
               style={{ color: "var(--text-muted)" }}
             >
-              Moments from your people
+              Little moments from your people
             </p>
           </div>
 
@@ -212,23 +213,31 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
               type="button"
               onClick={() => setCreatorOpen(true)}
               disabled={!username}
-              className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition duration-200 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
+              style={{
+                backgroundColor: "#78AAA3",
+                color: "#0B1118",
+                boxShadow: "0 4px 15px rgba(120,170,163,0.20)",
+              }}
             >
-              <span className="text-base leading-none">+</span>
-              Add Story
+              <span className="text-lg leading-none">+</span>
+              <span>Add Story</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate("/settings/story")}
-              className="rounded-full p-2 transition hover:bg-white/10"
-              style={{ color: "var(--text-secondary)" }}
+              className="flex h-9 w-9 items-center justify-center rounded-full border transition duration-200 hover:bg-[#78AAA3]/10 active:scale-95"
+              style={{
+                borderColor: "var(--border)",
+                color: "var(--text-secondary)",
+              }}
               title="Story Settings"
               aria-label="Story Settings"
             >
               <svg
-                width="20"
-                height="20"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -243,7 +252,12 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
           </div>
         </div>
 
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        {/* Story List */}
+        <div
+          className="flex gap-4 overflow-x-auto overscroll-x-contain pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
+          {/* Your Story */}
           <button
             type="button"
             onClick={() => {
@@ -253,9 +267,12 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
                 setCreatorOpen(true);
               }
             }}
-            className="flex w-[68px] shrink-0 flex-col items-center gap-2"
+            className="group flex w-[72px] shrink-0 flex-col items-center gap-2 sm:w-[68px]"
           >
-            <div className="relative h-[66px] w-[66px] rounded-full border-2 border-dashed border-violet-500 p-[3px]">
+            <div
+              className="relative h-[70px] w-[70px] rounded-full border-2 border-dashed p-[3px] transition duration-200 group-hover:scale-105 group-active:scale-95 sm:h-[66px] sm:w-[66px]"
+              style={{ borderColor: "#78AAA3" }}
+            >
               {ownStories?.profileImage ? (
                 <img
                   src={ownStories.profileImage}
@@ -263,27 +280,39 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
                   className="h-full w-full rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center rounded-full bg-violet-500/20 text-2xl text-violet-300">
+                <div
+                  className="flex h-full w-full items-center justify-center rounded-full text-2xl font-semibold"
+                  style={{
+                    backgroundColor: "rgba(120,170,163,0.14)",
+                    color: "#A3C4B5",
+                  }}
+                >
                   {username.charAt(0).toUpperCase() || "Y"}
                 </div>
               )}
 
               <span
-                className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 bg-violet-600 text-lg text-white"
-                style={{ borderColor: "var(--bg-secondary)" }}
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] text-lg font-medium leading-none shadow-lg"
+                style={{
+                  backgroundColor: "#78AAA3",
+                  borderColor: "var(--bg-secondary)",
+                  color: "#0B1118",
+                  boxShadow: "0 4px 12px rgba(120,170,163,0.25)",
+                }}
               >
                 +
               </span>
             </div>
 
             <span
-              className="w-full truncate text-center text-xs"
+              className="w-full truncate text-center text-[11px] font-medium sm:text-xs"
               style={{ color: "var(--text-primary)" }}
             >
               Your Story
             </span>
           </button>
 
+          {/* Other Stories */}
           {otherGroups.map((group) => {
             const unseen = group.stories.some((story) =>
               !story.viewedBy.some(
@@ -297,14 +326,22 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
                 key={group.username}
                 type="button"
                 onClick={() => openGroup(group)}
-                className="flex w-[68px] shrink-0 flex-col items-center gap-2"
+                className="group flex w-[72px] shrink-0 flex-col items-center gap-2 sm:w-[68px]"
               >
                 <div
-                  className={`h-[66px] w-[66px] rounded-full p-[3px] ${
+                  className="h-[70px] w-[70px] rounded-full p-[3px] transition duration-200 group-hover:scale-105 group-active:scale-95 sm:h-[66px] sm:w-[66px]"
+                  style={
                     unseen
-                      ? "bg-gradient-to-tr from-fuchsia-500 via-violet-500 to-amber-400"
-                      : "border-2 border-slate-500"
-                  }`}
+                      ? {
+                          background:
+                            "linear-gradient(135deg, #78AAA3, #A3C4B5, #83B8C2)",
+                          boxShadow:
+                            "0 0 16px rgba(120,170,163,0.22)",
+                        }
+                      : {
+                          border: "2px solid rgba(120,170,163,0.35)",
+                        }
+                  }
                 >
                   <div
                     className="h-full w-full rounded-full border-[3px] p-0.5"
@@ -320,7 +357,13 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
                         className="h-full w-full rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center rounded-full bg-violet-500/20 text-xl font-semibold text-violet-300">
+                      <div
+                        className="flex h-full w-full items-center justify-center rounded-full text-xl font-semibold"
+                        style={{
+                          backgroundColor: "rgba(120,170,163,0.14)",
+                          color: "#A3C4B5",
+                        }}
+                      >
                         {group.fullName.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -328,7 +371,7 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
                 </div>
 
                 <span
-                  className="w-full truncate text-center text-xs"
+                  className="w-full truncate text-center text-[11px] font-medium sm:text-xs"
                   style={{ color: "var(--text-primary)" }}
                 >
                   {group.fullName}
@@ -338,9 +381,10 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
           })}
         </div>
 
+        {/* Empty Stories */}
         {groups.length === 0 && (
           <p
-            className="mt-2 text-center text-xs"
+            className="mt-3 text-center text-xs"
             style={{ color: "var(--text-muted)" }}
           >
             No stories yet. Share your first moment!
@@ -348,6 +392,7 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
         )}
       </section>
 
+      {/* Story Creator */}
       {creatorOpen && (
         <StoryCreator
           onClose={() => setCreatorOpen(false)}
@@ -358,6 +403,7 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
         />
       )}
 
+      {/* Story Viewer */}
       {viewerOpen && (
         <StoryViewer
           stories={

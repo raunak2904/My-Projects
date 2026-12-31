@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -238,10 +239,8 @@ function WatchPartyRoom() {
   const [currentVideo, setCurrentVideo] =
     useState<WatchPartyCurrentVideo | null>(null);
 
-  // Auto-play Next is enabled by default and saved separately for each party.
   const [autoPlayNext, setAutoPlayNext] = useState(true);
 
-  // Stores the video ID selected by an automatic transition.
   const [autoPlayVideoId, setAutoPlayVideoId] =
     useState<string | null>(null);
 
@@ -250,7 +249,6 @@ function WatchPartyRoom() {
     forward: [],
   });
 
-  // YouTube search state.
   const [searchResults, setSearchResults] =
     useState<YouTubeSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -265,7 +263,6 @@ function WatchPartyRoom() {
     loggedInUser?.username.toLowerCase() ===
       party?.hostUsername.toLowerCase();
 
-  // Reset playback whenever the host changes the selected video.
   function resetPlaybackState() {
     if (!partyId || !party || !loggedInUser) return;
 
@@ -277,7 +274,6 @@ function WatchPartyRoom() {
     });
   }
 
-  // Save the selected video, including the original-video marker.
   function selectVideo(
     video: WatchPartyCurrentVideo | null
   ) {
@@ -306,7 +302,6 @@ function WatchPartyRoom() {
     setCurrentVideo(video);
   }
 
-  // Apply playback state to direct HTML video.
   function applyPlaybackState(state: WatchPartyPlaybackState) {
     const video = videoRef.current;
 
@@ -345,7 +340,6 @@ function WatchPartyRoom() {
     savePlaybackState(partyId, newState);
   }
 
-  // Load party data when entering the room.
   useEffect(() => {
     if (!partyId || !party) {
       setMessages([]);
@@ -364,7 +358,6 @@ function WatchPartyRoom() {
     setHistory(getWatchPartyHistory(currentPartyId));
   }, [partyId, party?.id]);
 
-  // Load this party's Auto-play Next preference and sync it across browser tabs.
   useEffect(() => {
     if (!partyId) {
       setAutoPlayNext(true);
@@ -410,7 +403,6 @@ function WatchPartyRoom() {
     );
   }
 
-  // Listen for queue changes from other browser tabs.
   useEffect(() => {
     if (!partyId) return;
 
@@ -431,7 +423,6 @@ function WatchPartyRoom() {
     };
   }, [partyId]);
 
-  // Listen for current-video changes from other browser tabs.
   useEffect(() => {
     if (!partyId) return;
 
@@ -452,7 +443,6 @@ function WatchPartyRoom() {
     };
   }, [partyId]);
 
-  // Listen for history changes from other browser tabs.
   useEffect(() => {
     if (!partyId) return;
 
@@ -520,8 +510,6 @@ function WatchPartyRoom() {
     updatePlaybackState(true, video.currentTime);
   }
 
-  // Search YouTube.
-  // Real search will be connected to the backend and YouTube Data API later.
   function handleSearchYouTube(query: string) {
     if (!query.trim()) return;
 
@@ -532,7 +520,6 @@ function WatchPartyRoom() {
     );
   }
 
-  // Add a suggested YouTube video to the party queue.
   function handleAddToQueue(video: YouTubeSearchResult) {
     if (!partyId || !party || !loggedInUser) {
       setSearchError(
@@ -555,7 +542,6 @@ function WatchPartyRoom() {
     setSearchError("");
   }
 
-  // Host approves a suggested video.
   function handleApproveVideo(itemId: string) {
     if (!partyId || !isHost || !loggedInUser) return;
 
@@ -568,7 +554,6 @@ function WatchPartyRoom() {
     setQueue(updatedQueue);
   }
 
-  // Host rejects a suggested video.
   function handleRejectVideo(itemId: string) {
     if (!partyId || !isHost || !loggedInUser) return;
 
@@ -581,8 +566,6 @@ function WatchPartyRoom() {
     setQueue(updatedQueue);
   }
 
-  // Host can remove any video.
-  // A member can remove only their own suggestion.
   function handleRemoveVideo(itemId: string) {
     if (!partyId || !loggedInUser) return;
 
@@ -603,8 +586,6 @@ function WatchPartyRoom() {
     setQueue(updatedQueue);
   }
 
-  // Host selects an approved video to play.
-  // Automatic transitions explicitly request autoplay.
   function handlePlayNext(
     item: YouTubeQueueItem,
     shouldAutoPlay = false
@@ -648,7 +629,6 @@ function WatchPartyRoom() {
     setQueue(updatedQueue);
   }
 
-  // When a video ends, play the next approved item automatically.
   function handleVideoEnded() {
     if (!isHost || !autoPlayNext) return;
 
@@ -661,7 +641,6 @@ function WatchPartyRoom() {
     handlePlayNext(nextApprovedVideo, true);
   }
 
-  // Host navigates backward through playback history.
   function handlePlayPrevious() {
     if (!partyId || !party || !isHost) return;
 
@@ -677,7 +656,6 @@ function WatchPartyRoom() {
     selectVideo(navigation.video);
   }
 
-  // Host navigates forward through playback history.
   function handlePlayForward() {
     if (!partyId || !party || !isHost) return;
 
@@ -695,8 +673,17 @@ function WatchPartyRoom() {
 
   if (!party) {
     return (
-      <section className="flex min-h-screen items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
+      <section className="watch-party-room flex min-h-screen items-center justify-center px-6">
+        <style>{`
+          @media (max-width: 767px) {
+            .watch-party-room .not-found-card {
+              border-radius: 1.5rem;
+              padding: 1.5rem;
+            }
+          }
+        `}</style>
+
+        <div className="not-found-card w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
           <div className="text-5xl">🎬</div>
 
           <h1 className="mt-5 text-2xl font-bold text-white">
@@ -806,12 +793,364 @@ function WatchPartyRoom() {
 
   return (
     <section className="watch-party-room min-h-screen px-6 py-12">
+      <style>{`
+        .watch-party-room {
+          --watch-accent: #78aaa3;
+          --watch-accent-light: #a3c4b5;
+          --watch-accent-soft: rgba(120, 170, 163, 0.12);
+          --watch-accent-border: rgba(120, 170, 163, 0.25);
+        }
+
+        @media (max-width: 767px) {
+          .watch-party-room {
+            min-height: 100dvh;
+            padding: 1.125rem 0.875rem calc(2rem + env(safe-area-inset-bottom));
+            background: #0b0d17;
+            color: #f5f5fa;
+          }
+
+          .watch-party-room > div {
+            width: 100%;
+            max-width: 100%;
+          }
+
+          /* Room heading */
+          .watch-party-room .room-heading {
+            margin-bottom: 1.25rem;
+          }
+
+          .watch-party-room .room-heading h1 {
+            font-size: clamp(1.8rem, 7vw, 2.25rem);
+            line-height: 1.15;
+            letter-spacing: -0.04em;
+          }
+
+          .watch-party-room .room-heading .room-eyebrow {
+            color: var(--watch-accent-light) !important;
+            font-size: 0.68rem;
+            letter-spacing: 0.16em;
+          }
+
+          .watch-party-room .room-invite {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.875rem 1rem;
+            border-color: var(--watch-accent-border);
+            background: rgba(120, 170, 163, 0.07);
+            border-radius: 1rem;
+          }
+
+          .watch-party-room .room-invite p:last-child {
+            margin-top: 0;
+            color: var(--watch-accent-light);
+            font-size: 1rem;
+          }
+
+          /* Main room layout */
+          .watch-party-room .room-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+          }
+
+          .watch-party-room .room-video-column,
+          .watch-party-room .room-info-column {
+            width: 100%;
+            min-width: 0;
+            gap: 1rem;
+          }
+
+          /* Video player */
+          .watch-party-room .room-player-card {
+            overflow: hidden;
+            border-radius: 1.25rem;
+            border-color: rgba(120, 170, 163, 0.17);
+            background: #131627;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+          }
+
+          .watch-party-room .room-player-card > div:first-child {
+            width: 100%;
+          }
+
+          .watch-party-room .room-player-card .aspect-video {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+          }
+
+          .watch-party-room .room-player-details {
+            padding: 1rem;
+          }
+
+          .watch-party-room .room-player-details > p {
+            overflow-wrap: anywhere;
+          }
+
+          .watch-party-room .room-player-details .video-title {
+            font-size: 1rem;
+            line-height: 1.5;
+          }
+
+          /* General cards */
+          .watch-party-room .room-card {
+            padding: 1rem;
+            border-radius: 1.25rem;
+            border-color: rgba(120, 170, 163, 0.16);
+            background: #131627;
+          }
+
+          .watch-party-room .room-card h2 {
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+          }
+
+          /* Sea Glass accent replacements */
+          .watch-party-room [class*="text-violet-"] {
+            color: var(--watch-accent-light) !important;
+          }
+
+          .watch-party-room [class*="bg-violet-600"] {
+            background-color: #659b91 !important;
+          }
+
+          .watch-party-room [class*="bg-violet-500"] {
+            background-color: #78aaa3 !important;
+          }
+
+          .watch-party-room [class*="bg-violet-600/"] {
+            background-color: rgba(120, 170, 163, 0.15) !important;
+          }
+
+          .watch-party-room [class*="border-violet-"] {
+            border-color: var(--watch-accent-border) !important;
+          }
+
+          .watch-party-room [class*="focus:border-violet-"]:focus {
+            border-color: var(--watch-accent) !important;
+          }
+
+          .watch-party-room [class*="focus:ring-violet-"]:focus {
+            --tw-ring-color: rgba(120, 170, 163, 0.2) !important;
+          }
+
+          /* Buttons and touch targets */
+          .watch-party-room button,
+          .watch-party-room a {
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .watch-party-room button {
+            min-height: 42px;
+          }
+
+          .watch-party-room button:focus-visible,
+          .watch-party-room a:focus-visible {
+            outline: 2px solid var(--watch-accent);
+            outline-offset: 3px;
+          }
+
+          /* Auto-play */
+          .watch-party-room .room-autoplay {
+            border-radius: 1.25rem;
+            padding: 1rem;
+            border-color: rgba(120, 170, 163, 0.16);
+            background: #131627;
+          }
+
+          .watch-party-room .room-autoplay p {
+            line-height: 1.5;
+          }
+
+          /* History controls */
+          .watch-party-room .room-history {
+            border-radius: 1.25rem;
+            padding: 1rem;
+            border-color: rgba(120, 170, 163, 0.16);
+            background: #131627;
+          }
+
+          .watch-party-room .room-history-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.625rem;
+          }
+
+          .watch-party-room .room-history-actions button {
+            width: 100%;
+            min-width: 0;
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+            font-size: 0.8rem;
+          }
+
+          /* Search and queue wrappers */
+          .watch-party-room .room-search,
+          .watch-party-room .room-queue {
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 1.25rem;
+          }
+
+          .watch-party-room .room-search > *,
+          .watch-party-room .room-queue > * {
+            max-width: 100%;
+          }
+
+          .watch-party-room .room-search input,
+          .watch-party-room .room-queue input {
+            min-width: 0;
+            max-width: 100%;
+            font-size: 16px;
+          }
+
+          /* Details and participants */
+          .watch-party-room .room-details,
+          .watch-party-room .room-participants {
+            border-radius: 1.25rem;
+            padding: 1rem;
+            border-color: rgba(120, 170, 163, 0.16);
+            background: #131627;
+          }
+
+          .watch-party-room .room-details h2,
+          .watch-party-room .room-participants h2 {
+            font-size: 1.05rem;
+          }
+
+          .watch-party-room .room-participant {
+            padding: 0.75rem;
+            border: 1px solid rgba(120, 170, 163, 0.08);
+            border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.025);
+          }
+
+          /* Party chat */
+          .watch-party-room .room-chat {
+            border-radius: 1.25rem;
+            border-color: rgba(120, 170, 163, 0.16);
+            background: #131627;
+          }
+
+          .watch-party-room .room-chat-header {
+            padding: 1rem;
+            border-color: rgba(120, 170, 163, 0.14);
+          }
+
+          .watch-party-room .room-chat-messages {
+            min-height: 220px;
+            max-height: min(42vh, 360px);
+            padding: 1rem;
+            overscroll-behavior: contain;
+          }
+
+          .watch-party-room .room-chat-bubble {
+            max-width: 88%;
+            border: 1px solid rgba(120, 170, 163, 0.08);
+            overflow-wrap: anywhere;
+          }
+
+          .watch-party-room .room-chat-bubble.own-message {
+            border-color: rgba(120, 170, 163, 0.2);
+            background: #456f69 !important;
+          }
+
+          .watch-party-room .room-chat-bubble.other-message {
+            background: #20263a !important;
+          }
+
+          .watch-party-room .room-chat-bubble p:first-child {
+            color: #c1ded4;
+          }
+
+          .watch-party-room .room-chat-form {
+            padding: 0.875rem;
+            border-color: rgba(120, 170, 163, 0.14);
+          }
+
+          .watch-party-room .room-chat-form input {
+            min-width: 0;
+            min-height: 46px;
+            border-color: rgba(120, 170, 163, 0.2);
+            background: #0b0d17;
+            font-size: 16px;
+          }
+
+          .watch-party-room .room-chat-form button {
+            min-height: 46px;
+            padding-left: 1rem;
+            padding-right: 1rem;
+          }
+
+          .watch-party-room .room-back-button {
+            width: 100%;
+            justify-content: center;
+            margin-top: 1rem;
+            border-color: rgba(120, 170, 163, 0.2);
+            border-radius: 1rem;
+          }
+
+          /* Keep the not-found screen consistent */
+          .watch-party-room .not-found-card {
+            border-color: rgba(120, 170, 163, 0.2);
+            border-radius: 1.5rem;
+            background: #131627;
+          }
+
+          .watch-party-room .not-found-card h1 {
+            color: #f5f5fa;
+          }
+
+          .watch-party-room .not-found-card p {
+            color: #a1a1b5;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .watch-party-room {
+            padding-left: 0.7rem;
+            padding-right: 0.7rem;
+          }
+
+          .watch-party-room .room-heading h1 {
+            font-size: 1.75rem;
+          }
+
+          .watch-party-room .room-invite {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 0.35rem;
+          }
+
+          .watch-party-room .room-chat-form {
+            padding: 0.7rem;
+          }
+
+          .watch-party-room .room-chat-form button {
+            padding-left: 0.8rem;
+            padding-right: 0.8rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .watch-party-room *,
+          .watch-party-room *::before,
+          .watch-party-room *::after {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
       <div className="mx-auto max-w-7xl">
 
         {/* Room Header */}
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="room-heading mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-violet-400">
+            <p className="room-eyebrow text-sm font-semibold uppercase tracking-wider text-violet-400">
               Kizuna Watch Party
             </p>
 
@@ -824,7 +1163,7 @@ function WatchPartyRoom() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-700 bg-slate-900 px-5 py-3">
+          <div className="room-invite rounded-xl border border-slate-700 bg-slate-900 px-5 py-3">
             <p className="text-xs text-gray-400">
               Invitation Code
             </p>
@@ -836,13 +1175,12 @@ function WatchPartyRoom() {
         </div>
 
         {/* Main Room Layout */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="room-layout grid grid-cols-1 gap-6 lg:grid-cols-3">
 
           {/* Video Section */}
-          <div className="space-y-6 lg:col-span-2">
-            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+          <div className="room-video-column space-y-6 lg:col-span-2">
+            <div className="room-player-card overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
 
-              {/* YouTube Synchronized Player */}
               {isValidYouTube && youtubeVideoId && (
                 <YouTubeSyncPlayer
                   key={youtubeVideoId}
@@ -856,7 +1194,6 @@ function WatchPartyRoom() {
                 />
               )}
 
-              {/* Google Drive Player */}
               {isValidGoogleDrive && googleDriveFileId && (
                 <div className="aspect-video bg-black">
                   <iframe
@@ -869,7 +1206,6 @@ function WatchPartyRoom() {
                 </div>
               )}
 
-              {/* Direct Website Video Player */}
               {isDirectWebsiteVideo && directVideoUrl && (
                 <div className="aspect-video bg-black">
                   <video
@@ -891,7 +1227,6 @@ function WatchPartyRoom() {
                 </div>
               )}
 
-              {/* Invalid Link or Unsupported Website */}
               {!isValidYouTube &&
                 !isValidGoogleDrive &&
                 !isDirectWebsiteVideo && (
@@ -925,12 +1260,12 @@ function WatchPartyRoom() {
                   </div>
                 )}
 
-              <div className="p-5">
+              <div className="room-player-details p-5">
                 <p className="text-sm text-gray-400">
                   Currently Playing
                 </p>
 
-                <p className="mt-1 font-semibold text-white">
+                <p className="video-title mt-1 font-semibold text-white">
                   {currentVideo?.title ?? "Original Party Video"}
                 </p>
 
@@ -984,7 +1319,7 @@ function WatchPartyRoom() {
 
             {/* Auto-play Next Setting */}
             {isHost && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+              <div className="room-autoplay rounded-2xl border border-slate-800 bg-slate-900 p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h2 className="font-bold text-white">
@@ -1024,7 +1359,7 @@ function WatchPartyRoom() {
 
             {/* Playback History Controls */}
             {isHost && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+              <div className="room-history rounded-2xl border border-slate-800 bg-slate-900 p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="font-bold text-white">
@@ -1036,7 +1371,7 @@ function WatchPartyRoom() {
                     </p>
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="room-history-actions flex gap-3">
                     <button
                       type="button"
                       onClick={handlePlayPrevious}
@@ -1060,31 +1395,35 @@ function WatchPartyRoom() {
             )}
 
             {/* YouTube Search */}
-            <YouTubeSearch
-              results={searchResults}
-              isSearching={isSearching}
-              error={searchError}
-              onSearch={handleSearchYouTube}
-              onAddToQueue={handleAddToQueue}
-            />
+            <div className="room-search">
+              <YouTubeSearch
+                results={searchResults}
+                isSearching={isSearching}
+                error={searchError}
+                onSearch={handleSearchYouTube}
+                onAddToQueue={handleAddToQueue}
+              />
+            </div>
 
             {/* Watch Party Queue */}
-            <WatchPartyQueue
-              queue={queue}
-              isHost={Boolean(isHost)}
-              currentUsername={loggedInUser?.username ?? ""}
-              onApprove={handleApproveVideo}
-              onReject={handleRejectVideo}
-              onRemove={handleRemoveVideo}
-              onPlayNext={handlePlayNext}
-            />
+            <div className="room-queue">
+              <WatchPartyQueue
+                queue={queue}
+                isHost={Boolean(isHost)}
+                currentUsername={loggedInUser?.username ?? ""}
+                onApprove={handleApproveVideo}
+                onReject={handleRejectVideo}
+                onRemove={handleRemoveVideo}
+                onPlayNext={handlePlayNext}
+              />
+            </div>
           </div>
 
           {/* Party Information */}
-          <div className="space-y-6">
+          <div className="room-info-column space-y-6">
 
             {/* Party Details */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+            <div className="room-details rounded-2xl border border-slate-800 bg-slate-900 p-6">
               <h2 className="text-xl font-bold text-white">
                 Party Details
               </h2>
@@ -1114,7 +1453,7 @@ function WatchPartyRoom() {
             </div>
 
             {/* Participants */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+            <div className="room-participants rounded-2xl border border-slate-800 bg-slate-900 p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-white">
                   Participants
@@ -1134,7 +1473,7 @@ function WatchPartyRoom() {
                 {participants.map((participant) => (
                   <div
                     key={participant.username}
-                    className="flex items-center gap-3 rounded-xl bg-slate-800 p-4"
+                    className="room-participant flex items-center gap-3 rounded-xl bg-slate-800 p-4"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-600 font-bold text-white">
                       {participant.name.charAt(0).toUpperCase()}
@@ -1173,8 +1512,8 @@ function WatchPartyRoom() {
             </div>
 
             {/* Watch Party Chat */}
-            <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-              <div className="border-b border-slate-800 p-5">
+            <div className="room-chat flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+              <div className="room-chat-header border-b border-slate-800 p-5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-bold text-white">
                     Party Chat
@@ -1190,8 +1529,7 @@ function WatchPartyRoom() {
                 </p>
               </div>
 
-              {/* Messages */}
-              <div className="max-h-80 min-h-40 space-y-4 overflow-y-auto p-5">
+              <div className="room-chat-messages max-h-80 min-h-40 space-y-4 overflow-y-auto p-5">
                 {messages.length === 0 ? (
                   <div className="flex min-h-32 flex-col items-center justify-center text-center">
                     <span className="text-4xl">💬</span>
@@ -1218,10 +1556,10 @@ function WatchPartyRoom() {
                         }`}
                       >
                         <div
-                          className={`max-w-[90%] rounded-2xl px-4 py-3 ${
+                          className={`room-chat-bubble max-w-[90%] rounded-2xl px-4 py-3 ${
                             isOwnMessage
-                              ? "rounded-br-sm bg-violet-600"
-                              : "rounded-bl-sm bg-slate-800"
+                              ? "own-message rounded-br-sm bg-violet-600"
+                              : "other-message rounded-bl-sm bg-slate-800"
                           }`}
                         >
                           <p className="text-xs font-semibold text-violet-200">
@@ -1248,10 +1586,9 @@ function WatchPartyRoom() {
                 )}
               </div>
 
-              {/* Message Input */}
               <form
                 onSubmit={handleSendMessage}
-                className="border-t border-slate-800 p-4"
+                className="room-chat-form border-t border-slate-800 p-4"
               >
                 <div className="flex items-center gap-2">
                   <input
@@ -1280,10 +1617,9 @@ function WatchPartyRoom() {
           </div>
         </div>
 
-        {/* Back Button */}
         <button
           onClick={() => navigate("/watch")}
-          className="mt-8 rounded-xl border border-slate-700 px-5 py-3 font-medium text-gray-300 transition hover:bg-slate-800 hover:text-white"
+          className="room-back-button mt-8 rounded-xl border border-slate-700 px-5 py-3 font-medium text-gray-300 transition hover:bg-slate-800 hover:text-white"
         >
           ← Back to Watch Party
         </button>

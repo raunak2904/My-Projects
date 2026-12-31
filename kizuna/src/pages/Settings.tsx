@@ -114,51 +114,57 @@ const settingsGroups = [
 
 function SettingsHome() {
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-8">
+    <main className="kizuna-settings-home min-h-screen px-4 py-10 sm:px-8">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-500">
+        <div className="kizuna-settings-heading mb-10">
+          <p className="kizuna-settings-eyebrow text-sm font-semibold uppercase tracking-[0.18em] text-violet-500">
             Your account
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="kizuna-settings-title mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             Settings
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <p className="kizuna-settings-description mt-2 text-sm text-slate-500 dark:text-slate-400">
             Manage your account, privacy and preferences.
           </p>
         </div>
 
-        <div className="space-y-10">
+        <div className="kizuna-settings-groups space-y-10">
           {settingsGroups.map((group) => (
-            <section key={group.title}>
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+            <section
+              key={group.title}
+              className="kizuna-settings-group"
+            >
+              <h2 className="kizuna-settings-group-title mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
                 {group.title}
               </h2>
 
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <div className="kizuna-settings-card overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 {group.items.map((item, index) => (
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`group flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 ${
+                    className={`kizuna-settings-row group flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 ${
                       index !== group.items.length - 1
                         ? "border-b border-slate-100 dark:border-slate-800"
                         : ""
                     }`}
                   >
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    <div className="kizuna-settings-row-content min-w-0">
+                      <h3 className="kizuna-settings-row-title text-sm font-semibold text-slate-800 dark:text-slate-100">
                         {item.title}
                       </h3>
 
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="kizuna-settings-row-description mt-1 text-xs text-slate-500 dark:text-slate-400">
                         {item.description}
                       </p>
                     </div>
 
-                    <span className="text-xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-violet-500">
+                    <span
+                      aria-hidden="true"
+                      className="kizuna-settings-arrow shrink-0 text-xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-violet-500"
+                    >
                       →
                     </span>
                   </Link>
@@ -168,6 +174,127 @@ function SettingsHome() {
           ))}
         </div>
       </div>
+
+      <style>{`
+        @media (max-width: 639px) {
+          .kizuna-settings-home {
+            min-height: 100%;
+            padding: 24px 16px 112px;
+          }
+
+          .kizuna-settings-heading {
+            margin-bottom: 30px;
+            padding: 8px 2px 0;
+          }
+
+          .kizuna-settings-eyebrow {
+            color: #83b8b0;
+            font-size: 10px;
+            letter-spacing: 0.2em;
+          }
+
+          .kizuna-settings-title {
+            margin-top: 9px;
+            color: var(--text-primary, #f5f5fa);
+            font-size: 29px;
+            line-height: 1.2;
+            letter-spacing: -0.035em;
+          }
+
+          .kizuna-settings-description {
+            margin-top: 9px;
+            color: var(--text-secondary, #a1a1b5);
+            font-size: 13px;
+            line-height: 1.6;
+          }
+
+          .kizuna-settings-groups {
+            display: flex;
+            flex-direction: column;
+            gap: 27px;
+          }
+
+          .kizuna-settings-group-title {
+            margin: 0 0 11px 4px;
+            color: #83aaa5;
+            font-size: 10px;
+            line-height: 1.5;
+            letter-spacing: 0.13em;
+          }
+
+          .kizuna-settings-card {
+            overflow: hidden;
+            border: 1px solid rgba(131, 184, 178, 0.13);
+            border-radius: 19px;
+            background: rgba(19, 27, 39, 0.82);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+          }
+
+          .kizuna-settings-row {
+            min-height: 76px;
+            padding: 16px 15px;
+            gap: 12px;
+            background: transparent;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .kizuna-settings-row:active {
+            background: rgba(131, 184, 178, 0.08);
+          }
+
+          .kizuna-settings-row:not(:last-child) {
+            border-bottom-color: rgba(148, 163, 184, 0.1);
+          }
+
+          .kizuna-settings-row-content {
+            flex: 1;
+          }
+
+          .kizuna-settings-row-title {
+            color: #e8eeed;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.45;
+          }
+
+          .kizuna-settings-row-description {
+            margin-top: 5px;
+            color: #929fa8;
+            font-size: 11px;
+            line-height: 1.5;
+          }
+
+          .kizuna-settings-arrow {
+            display: flex;
+            width: 27px;
+            height: 27px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(131, 184, 178, 0.13);
+            border-radius: 9px;
+            background: rgba(131, 184, 178, 0.07);
+            color: #83b8b0;
+            font-size: 17px;
+            line-height: 1;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .kizuna-settings-home {
+            padding-right: 12px;
+            padding-left: 12px;
+          }
+
+          .kizuna-settings-row {
+            padding-right: 12px;
+            padding-left: 12px;
+          }
+
+          .kizuna-settings-row-description {
+            font-size: 10px;
+          }
+        }
+      `}</style>
     </main>
   );
 }

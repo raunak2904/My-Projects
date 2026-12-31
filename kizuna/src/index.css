@@ -17,7 +17,7 @@
 
   /* Typography */
   --font-body: "Plus Jakarta Sans", sans-serif;
-  --font-heading: "Balmoral", cursive;
+  --font-heading: "Plus Jakarta Sans", sans-serif;
 
   /* Default: Dark Theme */
   color-scheme: dark;
@@ -27,6 +27,7 @@
   --bg-card: #191d31;
   --bg-hover: #222740;
 
+  /* Desktop Accent */
   --accent: #8b5cf6;
   --accent-hover: #a78bfa;
 
@@ -34,6 +35,11 @@
   --text-secondary: #a1a1b5;
 
   --border: #292d42;
+
+  /* Sea Glass Palette */
+  --sea-glass: #78aaa3;
+  --sage-mint: #a3c4b5;
+  --soft-aqua: #83b8c2;
 }
 
 /* ========================================
@@ -76,6 +82,43 @@
   --text-secondary: #a1a1b5;
 
   --border: #292d42;
+}
+
+/* ========================================
+   MOBILE SEA GLASS THEME
+   Desktop remains unchanged
+======================================== */
+
+@media (max-width: 767px) {
+  :root {
+    --accent: #78aaa3;
+    --accent-hover: #a3c4b5;
+
+    --mobile-accent: #78aaa3;
+    --mobile-accent-soft: #83b8c2;
+    --mobile-accent-muted: rgba(120, 170, 163, 0.12);
+    --mobile-accent-border: rgba(120, 170, 163, 0.3);
+  }
+
+  :root[data-theme="light"] {
+    --accent: #39766e;
+    --accent-hover: #2e625c;
+
+    --mobile-accent: #39766e;
+    --mobile-accent-soft: #5c9289;
+    --mobile-accent-muted: rgba(57, 118, 110, 0.09);
+    --mobile-accent-border: rgba(57, 118, 110, 0.25);
+  }
+
+  :root[data-theme="dark"] {
+    --accent: #78aaa3;
+    --accent-hover: #a3c4b5;
+
+    --mobile-accent: #78aaa3;
+    --mobile-accent-soft: #83b8c2;
+    --mobile-accent-muted: rgba(120, 170, 163, 0.12);
+    --mobile-accent-border: rgba(120, 170, 163, 0.3);
+  }
 }
 
 /* ========================================
@@ -158,7 +201,10 @@ div {
   background: var(--accent);
 }
 
-/* Watch Party Room — Light Theme */
+/* ========================================
+   WATCH PARTY ROOM — LIGHT THEME
+======================================== */
+
 :root[data-theme="light"] .watch-party-room .bg-slate-900 {
   background-color: var(--bg-secondary) !important;
 }
@@ -173,6 +219,7 @@ div {
 }
 
 /* Preserve white text on violet and black backgrounds */
+
 :root[data-theme="light"]
   .watch-party-room
   .text-white:not(.bg-violet-600):not(.bg-violet-600 *):not(.bg-black):not(.bg-black *) {
@@ -198,6 +245,22 @@ div {
 }
 
 /* Keep incoming chat messages readable */
+
 :root[data-theme="light"] .watch-party-room .bg-slate-800 .text-white {
   color: var(--text-primary) !important;
+}
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -62,6 +62,7 @@ function CreatePost() {
     (updatedMedia: PostMedia[], selectedFiles: File[]) => {
       setMedia(updatedMedia);
       setFiles(selectedFiles);
+      setError("");
     },
     []
   );
@@ -200,126 +201,189 @@ function CreatePost() {
     }
   }
 
+  const hasContent = Boolean(postText.trim() || media.length > 0);
+
   return (
     <section
-      className="rounded-2xl border p-5 transition-colors duration-300"
+      className="kizuna-create-post overflow-hidden rounded-2xl border transition-colors duration-300 sm:rounded-3xl"
       style={{
         backgroundColor: "var(--bg-card)",
         borderColor: "var(--border)",
         color: "var(--text-primary)",
       }}
     >
-      <h2
-        className="mb-4 text-lg font-semibold"
-        style={{ color: "var(--text-primary)" }}
-      >
-        Create a Post
-      </h2>
-
-      <CaptionEditor
-        caption={postText}
-        hashtags={hashtags}
-        onCaptionChange={setPostText}
-        onHashtagsChange={setHashtags}
-      />
-
-      <MediaUploader
-        key={uploaderKey}
-        onMediaChange={handleMediaChange}
-      />
-
-      {error && (
-        <p className="mt-3 whitespace-pre-line text-sm text-red-500">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          className="text-sm"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Share your moments with Kizuna.
-        </p>
-
-        <div
-          ref={magneticButtonRef}
-          className="shrink-0"
-          style={{
-            transition:
-              "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-            willChange: "transform",
-          }}
-        >
-          <button
-            type="button"
-            onClick={handlePost}
-            onMouseMove={handleMagneticMove}
-            onMouseLeave={handleMagneticLeave}
-            disabled={
-              publishStatus !== "idle" ||
-              (!postText.trim() && media.length === 0)
-            }
-            aria-live="polite"
-            className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-2.5 font-medium text-white transition-all duration-300 disabled:cursor-not-allowed ${
-              publishStatus === "success"
-                ? "scale-[1.03]"
-                : "hover:-translate-y-0.5"
-            } disabled:opacity-70`}
+      <div className="p-4 sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
             style={{
-              backgroundColor:
-                publishStatus === "success"
-                  ? "#16a34a"
-                  : "var(--accent)",
+              backgroundColor: "rgba(120,170,163,0.13)",
+              color: "var(--accent)",
             }}
           >
-            {publishStatus === "publishing" && (
-              <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
-                aria-hidden="true"
-              />
-            )}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-5 w-5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </div>
 
-            {publishStatus === "success" && (
-              <span
-                className="animate-[success-pop_300ms_ease-out]"
-                aria-hidden="true"
-              >
-                ✓
+          <div className="min-w-0">
+            <h2 className="text-base font-bold sm:text-lg">
+              Create a Post
+            </h2>
+            <p
+              className="mt-0.5 text-xs"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Share something with your community.
+            </p>
+          </div>
+        </div>
+
+        <CaptionEditor
+          caption={postText}
+          hashtags={hashtags}
+          onCaptionChange={setPostText}
+          onHashtagsChange={setHashtags}
+        />
+
+        <div className="mt-5">
+          <MediaUploader
+            key={uploaderKey}
+            onMediaChange={handleMediaChange}
+          />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-sm leading-relaxed text-red-400"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="mt-0.5 h-4 w-4 shrink-0"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v5m0 3h.01" />
+            </svg>
+            <span className="whitespace-pre-line">{error}</span>
+          </div>
+        )}
+
+        <div
+          className="mt-6 flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <div className="flex items-center gap-2">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4 shrink-0"
+              stroke="var(--accent)"
+              strokeWidth="1.7"
+            >
+              <path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" />
+            </svg>
+
+            <p
+              className="text-xs sm:text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Your moments belong here.
+            </p>
+          </div>
+
+          <div
+            ref={magneticButtonRef}
+            className="w-full shrink-0 sm:w-auto"
+            style={{
+              transition:
+                "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+              willChange: "transform",
+            }}
+          >
+            <button
+              type="button"
+              onClick={handlePost}
+              onMouseMove={handleMagneticMove}
+              onMouseLeave={handleMagneticLeave}
+              disabled={publishStatus !== "idle" || !hasContent}
+              aria-live="polite"
+              className="relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-3 text-sm font-bold transition-all duration-300 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              style={{
+                backgroundColor:
+                  publishStatus === "success"
+                    ? "#478f79"
+                    : "var(--accent)",
+                color: "#071514",
+                boxShadow:
+                  publishStatus === "idle" && hasContent
+                    ? "0 5px 18px rgba(120,170,163,0.18)"
+                    : "none",
+              }}
+            >
+              {publishStatus === "publishing" && (
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black"
+                  aria-hidden="true"
+                />
+              )}
+
+              {publishStatus === "success" && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  aria-hidden="true"
+                >
+                  <path d="m5 12 5 5L20 7" />
+                </svg>
+              )}
+
+              {publishStatus === "idle" && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="m5 12 5 5L20 7" />
+                </svg>
+              )}
+
+              <span>
+                {publishStatus === "publishing"
+                  ? "Publishing..."
+                  : publishStatus === "success"
+                    ? "Published!"
+                    : "Publish Post"}
               </span>
-            )}
-
-            <span>
-              {publishStatus === "publishing"
-                ? "Publishing..."
-                : publishStatus === "success"
-                  ? "Published!"
-                  : "Publish Post"}
-            </span>
-          </button>
+            </button>
+          </div>
         </div>
       </div>
 
       <style>{`
-        @keyframes success-pop {
-          0% {
-            transform: scale(0.4);
-            opacity: 0;
-          }
-          70% {
-            transform: scale(1.2);
-            opacity: 1;
-          }
-          100% {
-            transform: scale(1);
-          }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-          button,
-          button span {
-            animation: none !important;
-            transition: none !important;
+          .kizuna-create-post *,
+          .kizuna-create-post *::before,
+          .kizuna-create-post *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
           }
         }
       `}</style>

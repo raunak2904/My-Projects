@@ -96,10 +96,7 @@ function Comments({ postId, comments }: CommentsProps) {
     return elapsedTime >= 0 && elapsedTime <= 20 * 60 * 1000;
   }
 
-  function notifyPostAuthor(
-    user: LoggedInUser,
-    message: string
-  ) {
+  function notifyPostAuthor(user: LoggedInUser, message: string) {
     try {
       const post = getPosts().find((item) => item.id === postId);
 
@@ -122,10 +119,7 @@ function Comments({ postId, comments }: CommentsProps) {
     }
   }
 
-  function notifyCommentAuthor(
-    user: LoggedInUser,
-    comment: CommentType
-  ) {
+  function notifyCommentAuthor(user: LoggedInUser, comment: CommentType) {
     try {
       createNotification({
         recipientUsername: comment.author.username,
@@ -172,9 +166,7 @@ function Comments({ postId, comments }: CommentsProps) {
       };
 
       addComment(postId, comment);
-
       notifyPostAuthor(user, "commented on your post.");
-
       refreshPosts();
 
       setNewComment("");
@@ -281,10 +273,7 @@ function Comments({ postId, comments }: CommentsProps) {
     setError("");
   }
 
-  function handleSaveReplyEdit(
-    commentId: string,
-    reply: CommentType
-  ) {
+  function handleSaveReplyEdit(commentId: string, reply: CommentType) {
     if (!canEditReply(reply)) {
       setError("The 20-minute editing period has expired.");
       setEditingReplyId(null);
@@ -334,13 +323,7 @@ function Comments({ postId, comments }: CommentsProps) {
       return;
     }
 
-    toggleCommentLike(
-      postId,
-      commentId,
-      currentUsername,
-      replyId
-    );
-
+    toggleCommentLike(postId, commentId, currentUsername, replyId);
     refreshPosts();
   }
 
@@ -349,39 +332,79 @@ function Comments({ postId, comments }: CommentsProps) {
   }: {
     author: CommentType["author"];
   }) {
-    return author.profileImage ? (
-      <img
-        src={author.profileImage}
-        alt={author.fullName}
-        className="h-9 w-9 shrink-0 rounded-full object-cover"
-      />
-    ) : (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">
-        {author.fullName.charAt(0).toUpperCase()}
+    return (
+      <div
+        className="h-9 w-9 shrink-0 overflow-hidden rounded-full p-[1.5px] sm:h-9 sm:w-9"
+        style={{
+          background:
+            "linear-gradient(135deg, #78AAA3, #A3C4B5, #83B8C2)",
+        }}
+      >
+        {author.profileImage ? (
+          <img
+            src={author.profileImage}
+            alt={author.fullName}
+            className="h-full w-full rounded-full object-cover"
+          />
+        ) : (
+          <div
+            className="flex h-full w-full items-center justify-center rounded-full text-xs font-bold"
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              color: "#A3C4B5",
+            }}
+          >
+            {author.fullName.charAt(0).toUpperCase()}
+          </div>
+        )}
       </div>
     );
   }
 
   const inputClass =
-    "min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-violet-500";
+    "min-w-0 w-full flex-1 rounded-xl border bg-[var(--bg-secondary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-secondary)] focus:ring-2";
 
   const editInputClass =
-    "w-full rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] p-3 text-sm text-[var(--text-primary)] outline-none focus:border-violet-500";
+    "w-full rounded-xl border bg-[var(--bg-secondary)] p-3 text-sm text-[var(--text-primary)] outline-none transition focus:ring-2";
 
   const cancelButtonClass =
-    "rounded-lg px-3 py-1.5 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)]";
+    "rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)]";
+
+  const seaGlassButtonClass =
+    "rounded-lg px-4 py-2 text-xs font-semibold transition hover:brightness-110 active:scale-[0.98]";
 
   const modalClass =
-    "w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl";
+    "w-full max-w-sm rounded-2xl border bg-[var(--bg-card)] p-5 shadow-2xl sm:p-6";
+
+  const seaGlassStyle = {
+    borderColor: "rgba(120,170,163,0.45)",
+    outlineColor: "#78AAA3",
+  };
+
+  const primaryButtonStyle = {
+    backgroundColor: "#78AAA3",
+    color: "#0B1118",
+  };
 
   return (
-    <section className="mt-4 text-[var(--text-primary)]">
-      <h3 className="mb-3 font-semibold">
-        Comments ({comments.length})
-      </h3>
+    <section className="mt-4 min-w-0 text-[var(--text-primary)] sm:mt-4">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-sm font-bold tracking-tight sm:text-base">
+          Comments
+          <span
+            className="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold"
+            style={{
+              backgroundColor: "rgba(120,170,163,0.13)",
+              color: "#A3C4B5",
+            }}
+          >
+            {comments.length}
+          </span>
+        </h3>
+      </div>
 
       {/* Add Comment */}
-      <div className="flex gap-3">
+      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:gap-3">
         <input
           type="text"
           value={newComment}
@@ -389,34 +412,49 @@ function Comments({ postId, comments }: CommentsProps) {
           onKeyDown={(e) => {
             if (e.key === "Enter") handleAddComment();
           }}
-          placeholder="Write a comment..."
+          placeholder="Share your thoughts..."
           className={inputClass}
+          style={seaGlassStyle}
         />
 
         <button
           onClick={handleAddComment}
           disabled={!newComment.trim()}
-          className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-11 w-full shrink-0 rounded-xl px-5 py-2.5 text-sm font-semibold transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:w-auto"
+          style={primaryButtonStyle}
         >
           Comment
         </button>
       </div>
 
       {error && (
-        <p className="mt-2 text-sm text-red-500">
+        <p
+          role="alert"
+          className="mt-3 rounded-lg px-3 py-2 text-xs"
+          style={{
+            backgroundColor: "rgba(239,68,68,0.08)",
+            color: "#F87171",
+          }}
+        >
           {error}
         </p>
       )}
 
-      {/* Comments */}
-      <div className="mt-4 space-y-4">
+      {/* Comments List */}
+      <div className="mt-5 min-w-0 space-y-5">
         {comments.map((comment) => (
-          <div key={comment.id}>
-            <div className="flex items-start gap-3">
+          <div key={comment.id} className="min-w-0">
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
               <ProfileImage author={comment.author} />
 
-              <div className="min-w-0 flex-1 rounded-xl bg-[var(--bg-secondary)] p-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="min-w-0 flex-1 rounded-2xl border p-3.5 sm:p-4"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-sm font-semibold">
                     {comment.author.fullName}
                   </span>
@@ -433,9 +471,10 @@ function Comments({ postId, comments }: CommentsProps) {
                       onChange={(e) => setEditedContent(e.target.value)}
                       rows={3}
                       className={editInputClass}
+                      style={seaGlassStyle}
                     />
 
-                    <div className="mt-2 flex justify-end gap-2">
+                    <div className="mt-3 flex justify-end gap-2">
                       <button
                         onClick={() => {
                           setEditingCommentId(null);
@@ -448,7 +487,8 @@ function Comments({ postId, comments }: CommentsProps) {
 
                       <button
                         onClick={() => handleSaveEdit(comment)}
-                        className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500"
+                        className={seaGlassButtonClass}
+                        style={primaryButtonStyle}
                       >
                         Save
                       </button>
@@ -456,19 +496,20 @@ function Comments({ postId, comments }: CommentsProps) {
                   </div>
                 ) : (
                   <>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--text-secondary)]">
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-secondary)]">
                       {comment.content}
                     </p>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <span className="text-xs text-[var(--text-secondary)]">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-[11px] text-[var(--text-secondary)]">
                         {new Date(comment.createdAt).toLocaleString("en-IN")}
                         {comment.editedAt && " · Edited"}
                       </span>
 
                       <button
                         onClick={() => handleToggleCommentLike(comment.id)}
-                        className={`text-xs ${
+                        aria-label="Like comment"
+                        className={`min-h-8 px-1 text-xs transition ${
                           (comment.likedBy ?? []).includes(currentUsername ?? "")
                             ? "text-pink-500"
                             : "text-[var(--text-secondary)] hover:text-pink-500"
@@ -484,7 +525,8 @@ function Comments({ postId, comments }: CommentsProps) {
                           );
                           setReplyContent("");
                         }}
-                        className="text-xs text-violet-500 hover:text-violet-400"
+                        className="min-h-8 px-1 text-xs font-medium transition hover:opacity-80"
+                        style={{ color: "#A3C4B5" }}
                       >
                         Reply
                       </button>
@@ -493,7 +535,8 @@ function Comments({ postId, comments }: CommentsProps) {
                         canEditComment(comment) && (
                           <button
                             onClick={() => handleEditComment(comment)}
-                            className="text-xs text-violet-500 hover:text-violet-400"
+                            className="min-h-8 px-1 text-xs font-medium transition hover:opacity-80"
+                            style={{ color: "#83B8C2" }}
                           >
                             Edit
                           </button>
@@ -504,7 +547,7 @@ function Comments({ postId, comments }: CommentsProps) {
                           onClick={() =>
                             setShowDeleteConfirmation(comment.id)
                           }
-                          className="text-xs text-red-500 hover:text-red-400"
+                          className="min-h-8 px-1 text-xs font-medium text-red-400 transition hover:text-red-300"
                         >
                           Delete
                         </button>
@@ -517,7 +560,7 @@ function Comments({ postId, comments }: CommentsProps) {
 
             {/* Reply Input */}
             {replyingTo === comment.id && (
-              <div className="ml-12 mt-3 flex gap-2">
+              <div className="ml-11 mt-3 flex min-w-0 flex-col gap-2 sm:ml-12 sm:flex-row">
                 <input
                   type="text"
                   value={replyContent}
@@ -527,29 +570,43 @@ function Comments({ postId, comments }: CommentsProps) {
                       handleAddReply(comment.id);
                     }
                   }}
-                  placeholder="Write a reply..."
-                  className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-violet-500"
+                  placeholder={`Reply to ${comment.author.fullName}...`}
+                  className="min-h-11 min-w-0 w-full flex-1 rounded-xl border bg-[var(--bg-secondary)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-secondary)] focus:ring-2"
+                  style={seaGlassStyle}
                 />
 
                 <button
                   onClick={() => handleAddReply(comment.id)}
                   disabled={!replyContent.trim()}
-                  className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+                  className="min-h-11 w-full shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition hover:brightness-110 disabled:opacity-40 sm:w-auto"
+                  style={primaryButtonStyle}
                 >
-                  Send
+                  Send reply
                 </button>
               </div>
             )}
 
             {/* Replies */}
             {(comment.replies ?? []).length > 0 && (
-              <div className="ml-10 mt-3 space-y-3 border-l border-[var(--border)] pl-4">
+              <div
+                className="ml-5 mt-4 space-y-3 border-l-2 pl-3 sm:ml-10 sm:pl-4"
+                style={{ borderColor: "rgba(120,170,163,0.28)" }}
+              >
                 {(comment.replies ?? []).map((reply) => (
-                  <div key={reply.id} className="flex items-start gap-3">
+                  <div
+                    key={reply.id}
+                    className="flex min-w-0 items-start gap-2.5"
+                  >
                     <ProfileImage author={reply.author} />
 
-                    <div className="min-w-0 flex-1 rounded-xl bg-[var(--bg-card)] p-3">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      className="min-w-0 flex-1 rounded-2xl border p-3 sm:p-3.5"
+                      style={{
+                        backgroundColor: "var(--bg-card)",
+                        borderColor: "var(--border)",
+                      }}
+                    >
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-sm font-semibold">
                           {reply.author.fullName}
                         </span>
@@ -568,9 +625,10 @@ function Comments({ postId, comments }: CommentsProps) {
                             }
                             rows={2}
                             className={editInputClass}
+                            style={seaGlassStyle}
                           />
 
-                          <div className="mt-2 flex justify-end gap-2">
+                          <div className="mt-3 flex justify-end gap-2">
                             <button
                               onClick={() => {
                                 setEditingReplyId(null);
@@ -585,7 +643,8 @@ function Comments({ postId, comments }: CommentsProps) {
                               onClick={() =>
                                 handleSaveReplyEdit(comment.id, reply)
                               }
-                              className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500"
+                              className={seaGlassButtonClass}
+                              style={primaryButtonStyle}
                             >
                               Save
                             </button>
@@ -593,12 +652,12 @@ function Comments({ postId, comments }: CommentsProps) {
                         </div>
                       ) : (
                         <>
-                          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--text-secondary)]">
+                          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-secondary)]">
                             {reply.content}
                           </p>
 
-                          <div className="mt-2 flex flex-wrap items-center gap-3">
-                            <span className="text-xs text-[var(--text-secondary)]">
+                          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="text-[11px] text-[var(--text-secondary)]">
                               {new Date(reply.createdAt).toLocaleString("en-IN")}
                               {reply.editedAt && " · Edited"}
                             </span>
@@ -607,7 +666,8 @@ function Comments({ postId, comments }: CommentsProps) {
                               onClick={() =>
                                 handleToggleReplyLike(comment.id, reply.id)
                               }
-                              className={`text-xs ${
+                              aria-label="Like reply"
+                              className={`min-h-8 px-1 text-xs transition ${
                                 (reply.likedBy ?? []).includes(currentUsername ?? "")
                                   ? "text-pink-500"
                                   : "text-[var(--text-secondary)] hover:text-pink-500"
@@ -620,7 +680,8 @@ function Comments({ postId, comments }: CommentsProps) {
                               canEditReply(reply) && (
                                 <button
                                   onClick={() => handleEditReply(reply)}
-                                  className="text-xs text-violet-500 hover:text-violet-400"
+                                  className="min-h-8 px-1 text-xs font-medium transition hover:opacity-80"
+                                  style={{ color: "#83B8C2" }}
                                 >
                                   Edit
                                 </button>
@@ -634,7 +695,7 @@ function Comments({ postId, comments }: CommentsProps) {
                                     replyId: reply.id,
                                   })
                                 }
-                                className="text-xs text-red-500 hover:text-red-400"
+                                className="min-h-8 px-1 text-xs font-medium text-red-400 transition hover:text-red-300"
                               >
                                 Delete
                               </button>
@@ -650,28 +711,31 @@ function Comments({ postId, comments }: CommentsProps) {
 
             {/* Delete Comment Confirmation */}
             {showDeleteConfirmation === comment.id && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                <div className={modalClass}>
-                  <h2 className="text-lg font-semibold">
+              <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm">
+                <div
+                  className={modalClass}
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <h2 className="text-lg font-bold">
                     Delete this comment?
                   </h2>
 
-                  <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                     Are you sure you want to delete this comment?
                     This action cannot be undone.
                   </p>
 
-                  <div className="mt-6 flex justify-end gap-3">
+                  <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                     <button
                       onClick={() => setShowDeleteConfirmation(null)}
-                      className="rounded-lg px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+                      className="min-h-11 w-full rounded-xl px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] sm:w-auto"
                     >
                       Cancel
                     </button>
 
                     <button
                       onClick={() => handleDeleteComment(comment.id)}
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500"
+                      className="min-h-11 w-full rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 sm:w-auto"
                     >
                       Delete
                     </button>
@@ -682,21 +746,24 @@ function Comments({ postId, comments }: CommentsProps) {
 
             {/* Delete Reply Confirmation */}
             {showDeleteReplyConfirmation?.commentId === comment.id && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                <div className={modalClass}>
-                  <h2 className="text-lg font-semibold">
+              <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm">
+                <div
+                  className={modalClass}
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <h2 className="text-lg font-bold">
                     Delete this reply?
                   </h2>
 
-                  <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                     Are you sure you want to delete this reply?
                     This action cannot be undone.
                   </p>
 
-                  <div className="mt-6 flex justify-end gap-3">
+                  <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                     <button
                       onClick={() => setShowDeleteReplyConfirmation(null)}
-                      className="rounded-lg px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
+                      className="min-h-11 w-full rounded-xl px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] sm:w-auto"
                     >
                       Cancel
                     </button>
@@ -708,7 +775,7 @@ function Comments({ postId, comments }: CommentsProps) {
                           showDeleteReplyConfirmation.replyId
                         )
                       }
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500"
+                      className="min-h-11 w-full rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 sm:w-auto"
                     >
                       Delete
                     </button>

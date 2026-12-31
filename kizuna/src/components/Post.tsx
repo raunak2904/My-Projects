@@ -51,7 +51,6 @@ function getRelativeTime(date: string): string {
   if (Number.isNaN(seconds)) return "Date unavailable";
 
   if (seconds < 0) return postDate.toLocaleDateString("en-IN");
-
   if (seconds < 60) return "Just now";
 
   const minutes = Math.floor(seconds / 60);
@@ -91,6 +90,7 @@ function getFormattedDateTime(date: string): string {
 function Post({ post }: PostProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [showComments, setShowComments] = useState(false);
 
   const [showDeleteConfirmation, setShowDeleteConfirmation] =
     useState(false);
@@ -207,6 +207,7 @@ function Post({ post }: PostProps) {
     const isNewLike = !isLiked;
 
     setHeartPulse(false);
+
     window.requestAnimationFrame(() => {
       setHeartPulse(true);
     });
@@ -401,9 +402,11 @@ function Post({ post }: PostProps) {
       : currentMedia.url
     : undefined;
 
+  const commentCount = post.commentList?.length ?? 0;
+
   return (
     <article
-      className="relative rounded-2xl border p-5"
+      className="relative overflow-visible rounded-[1.5rem] border p-4 transition-colors duration-200 sm:rounded-2xl sm:p-5"
       style={{
         backgroundColor: "var(--bg-card)",
         borderColor: "var(--border)",
@@ -411,30 +414,46 @@ function Post({ post }: PostProps) {
       }}
     >
       {/* Author Information and Menu */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {post.author.profileImage ? (
-            <img
-              src={post.author.profileImage}
-              alt={post.author.fullName}
-              className="h-11 w-11 rounded-full object-cover"
-            />
-          ) : (
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-violet-600 font-bold text-white">
-              {post.author.fullName.charAt(0).toUpperCase()}
-            </div>
-          )}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="h-11 w-11 shrink-0 rounded-full p-[2px] sm:h-11 sm:w-11"
+            style={{
+              background:
+                "linear-gradient(135deg, #78AAA3, #A3C4B5)",
+            }}
+          >
+            {post.author.profileImage ? (
+              <img
+                src={post.author.profileImage}
+                alt={post.author.fullName}
+                className="h-full w-full rounded-full border-2 object-cover"
+                style={{ borderColor: "var(--bg-card)" }}
+              />
+            ) : (
+              <div
+                className="flex h-full w-full items-center justify-center rounded-full border-2 font-bold"
+                style={{
+                  backgroundColor: "var(--bg-secondary)",
+                  borderColor: "var(--bg-card)",
+                  color: "#A3C4B5",
+                }}
+              >
+                {post.author.fullName.charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
 
-          <div>
+          <div className="min-w-0">
             <h3
-              className="font-semibold"
+              className="truncate text-sm font-semibold sm:text-base"
               style={{ color: "var(--text-primary)" }}
             >
               {post.author.fullName}
             </h3>
 
             <p
-              className="text-sm"
+              className="mt-0.5 truncate text-xs"
               style={{ color: "var(--text-muted)" }}
             >
               @{post.author.username}
@@ -443,12 +462,14 @@ function Post({ post }: PostProps) {
         </div>
 
         {isAuthor && (
-          <div ref={menuRef} className="relative">
+          <div ref={menuRef} className="relative shrink-0">
             <button
+              type="button"
               onClick={() => setShowMenu(!showMenu)}
-              className="rounded-lg px-3 py-1 text-xl transition hover:bg-violet-500/10"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-xl transition hover:bg-[#78AAA3]/10 active:scale-95"
               style={{ color: "var(--text-secondary)" }}
               aria-label="Post options"
+              aria-expanded={showMenu}
             >
               ⋯
             </button>
@@ -463,8 +484,9 @@ function Post({ post }: PostProps) {
               >
                 {canEdit && (
                   <button
+                    type="button"
                     onClick={handleEdit}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-violet-500/10"
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[#78AAA3]/10"
                     style={{ color: "var(--text-primary)" }}
                   >
                     ✏️ Edit Post
@@ -472,6 +494,7 @@ function Post({ post }: PostProps) {
                 )}
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowMenu(false);
                     setShowDeleteConfirmation(true);
@@ -503,7 +526,7 @@ function Post({ post }: PostProps) {
           )}
 
           {isSaving && (
-            <p className="mt-2 text-sm text-violet-500">
+            <p className="mt-2 text-sm" style={{ color: "#78AAA3" }}>
               Saving your post...
             </p>
           )}
@@ -513,7 +536,7 @@ function Post({ post }: PostProps) {
           {/* Post Caption */}
           {post.content && (
             <p
-              className="mt-4 whitespace-pre-wrap leading-relaxed"
+              className="mt-4 whitespace-pre-wrap break-words text-sm leading-[1.7] sm:text-base sm:leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               {post.content}
@@ -522,11 +545,12 @@ function Post({ post }: PostProps) {
 
           {/* Post Hashtags */}
           {post.hashtags && post.hashtags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1.5">
               {post.hashtags.map((hashtag) => (
                 <span
                   key={hashtag}
-                  className="text-sm text-violet-600 dark:text-violet-400"
+                  className="break-all text-sm"
+                  style={{ color: "#83B8C2" }}
                 >
                   #{hashtag}
                 </span>
@@ -537,34 +561,38 @@ function Post({ post }: PostProps) {
           {/* Post Media Carousel */}
           {mediaCount > 0 && currentMedia && (
             <div className="mt-4">
-              <div className="relative flex min-h-52 items-center justify-center overflow-hidden rounded-xl bg-black">
+              <div className="relative flex min-h-48 items-center justify-center overflow-hidden rounded-[1.2rem] border bg-black sm:rounded-2xl"
+                style={{ borderColor: "var(--border)" }}
+              >
                 {currentMediaUrl ? (
                   currentMedia.type === "image" ? (
                     <img
                       src={currentMediaUrl}
                       alt={currentMedia.name}
-                      className="max-h-[500px] w-full object-contain"
+                      className="max-h-[420px] w-full object-contain sm:max-h-[500px]"
                     />
                   ) : (
                     <video
                       key={currentMedia.id}
                       src={currentMediaUrl}
                       controls
+                      playsInline
                       preload="metadata"
-                      className="max-h-[500px] w-full"
+                      className="max-h-[420px] w-full sm:max-h-[500px]"
                     />
                   )
                 ) : (
-                  <div className="flex h-52 w-full items-center justify-center text-sm text-gray-400">
+                  <div className="flex h-48 w-full items-center justify-center text-sm text-gray-400">
                     Loading media...
                   </div>
                 )}
 
                 {mediaCount > 1 && currentMediaIndex > 0 && (
                   <button
+                    type="button"
                     onClick={showPreviousMedia}
                     aria-label="Previous media"
-                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85"
+                    className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85 active:scale-95"
                   >
                     ‹
                   </button>
@@ -573,9 +601,10 @@ function Post({ post }: PostProps) {
                 {mediaCount > 1 &&
                   currentMediaIndex < mediaCount - 1 && (
                     <button
+                      type="button"
                       onClick={showNextMedia}
                       aria-label="Next media"
-                      className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85"
+                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white shadow-lg transition hover:bg-black/85 active:scale-95"
                     >
                       ›
                     </button>
@@ -593,17 +622,28 @@ function Post({ post }: PostProps) {
                   {media.map((item, index) => (
                     <button
                       key={item.id}
+                      type="button"
                       onClick={() => setCurrentMediaIndex(index)}
                       aria-label={`Show media ${index + 1}`}
                       aria-current={
                         currentMediaIndex === index ? "true" : undefined
                       }
-                      className={`h-2 w-2 rounded-full transition-all ${
-                        currentMediaIndex === index
-                          ? "scale-110 bg-violet-500"
-                          : "bg-gray-400 hover:bg-gray-500 dark:bg-gray-600 dark:hover:bg-gray-400"
-                      }`}
-                    />
+                      className="flex h-5 w-5 items-center justify-center rounded-full transition"
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full transition-all"
+                        style={{
+                          transform:
+                            currentMediaIndex === index
+                              ? "scale(1.2)"
+                              : "scale(1)",
+                          backgroundColor:
+                            currentMediaIndex === index
+                              ? "#78AAA3"
+                              : "var(--text-muted)",
+                        }}
+                      />
+                    </button>
                   ))}
                 </div>
               )}
@@ -614,7 +654,7 @@ function Post({ post }: PostProps) {
 
       {/* Post Date and Edited Label */}
       <div
-        className="mt-4 flex flex-wrap items-center gap-2 text-xs"
+        className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs"
         style={{ color: "var(--text-muted)" }}
       >
         <span title={getFormattedDateTime(post.createdAt)}>
@@ -626,27 +666,23 @@ function Post({ post }: PostProps) {
         <span>{getFormattedDateTime(post.createdAt)}</span>
 
         {post.editedAt && (
-          <span className="text-violet-500">· Edited</span>
+          <span style={{ color: "#78AAA3" }}>· Edited</span>
         )}
       </div>
 
-      {/* Error Message */}
-      {!isEditing && error && (
-        <p className="mt-2 text-sm text-red-500">{error}</p>
-      )}
-
-      {/* Post Actions */}
+      {/* Like and Comment Counts */}
       <div
-        className="mt-4 flex gap-6 border-t pt-4 text-sm"
+        className="mt-3 flex items-center gap-6 border-t pt-3 sm:mt-4 sm:pt-4"
         style={{ borderColor: "var(--border)" }}
       >
         <button
+          type="button"
           onClick={handleLike}
           aria-label={isLiked ? "Unlike post" : "Like post"}
           aria-pressed={isLiked}
-          className={`flex items-center gap-2 transition ${
+          className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm transition ${
             isLiked
-              ? "font-medium text-pink-500"
+              ? "font-semibold text-pink-500"
               : "hover:text-pink-500"
           }`}
           style={
@@ -659,7 +695,8 @@ function Post({ post }: PostProps) {
             className="relative inline-flex items-center justify-center text-xl leading-none"
             style={{
               transform: heartPulse ? "scale(1.3)" : "scale(1)",
-              transition: "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition:
+                "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
             <span>♡</span>
@@ -679,25 +716,61 @@ function Post({ post }: PostProps) {
             </span>
           </span>
 
-          <span>{post.likes} Likes</span>
+          <span>{post.likes ?? 0}</span>
         </button>
 
-        <span style={{ color: "var(--text-secondary)" }}>
-          💬 {post.commentList?.length ?? 0} Comments
-        </span>
+        <button
+          type="button"
+          onClick={() => setShowComments((previous) => !previous)}
+          aria-label={
+            showComments ? "Hide comments" : "Show comments"
+          }
+          aria-expanded={showComments}
+          aria-controls={`comments-${post.id}`}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm transition hover:text-[#78AAA3]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+          </svg>
+
+          <span>{commentCount}</span>
+        </button>
       </div>
 
-      {/* Comments Section */}
-      <Comments
-        postId={post.id}
-        comments={post.commentList ?? []}
-      />
+      {/* Expandable Comments */}
+      {showComments && (
+        <div
+          id={`comments-${post.id}`}
+          className="mt-3 border-t pt-3 sm:mt-4 sm:pt-4"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <Comments
+            postId={post.id}
+            comments={post.commentList ?? []}
+          />
+        </div>
+      )}
+
+      {/* Error Message */}
+      {!isEditing && error && (
+        <p className="mt-2 break-words text-sm text-red-500">{error}</p>
+      )}
 
       {/* Delete Confirmation Dialog */}
       {showDeleteConfirmation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6">
           <div
-            className="w-full max-w-sm rounded-2xl border p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl sm:p-6"
             style={{
               backgroundColor: "var(--bg-card)",
               borderColor: "var(--border)",
@@ -718,18 +791,20 @@ function Post({ post }: PostProps) {
               This action cannot be undone.
             </p>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <button
+                type="button"
                 onClick={() => setShowDeleteConfirmation(false)}
-                className="rounded-lg px-4 py-2 text-sm transition hover:bg-violet-500/10"
+                className="min-h-10 rounded-lg px-4 py-2 text-sm transition hover:bg-[#78AAA3]/10"
                 style={{ color: "var(--text-secondary)" }}
               >
                 Cancel
               </button>
 
               <button
+                type="button"
                 onClick={handleDelete}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500"
+                className="min-h-10 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500"
               >
                 Delete
               </button>

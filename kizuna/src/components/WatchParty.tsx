@@ -298,12 +298,131 @@ function WatchParty() {
 
   return (
     <section
-      className="relative min-h-screen overflow-hidden px-4 py-12 transition-colors duration-300 sm:px-6 md:py-16"
+      className="watch-party-lobby relative min-h-screen overflow-hidden px-4 py-12 transition-colors duration-300 sm:px-6 md:py-16"
       style={{
         backgroundColor: "var(--bg-primary)",
         color: "var(--text-primary)",
       }}
     >
+      <style>{`
+        @media (max-width: 767px) {
+          .watch-party-lobby {
+            padding-top: 1.5rem;
+            padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+          }
+
+          .watch-party-lobby header {
+            margin-bottom: 1.75rem;
+          }
+
+          .watch-party-lobby header h1 {
+            font-size: clamp(2.15rem, 9vw, 3rem);
+            line-height: 1.12;
+          }
+
+          .watch-party-lobby header p {
+            max-width: 22rem;
+          }
+
+          .watch-party-lobby main {
+            padding: 1.125rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
+          }
+
+          .watch-party-lobby aside > div {
+            border-radius: 1.5rem;
+          }
+
+          .watch-party-lobby [class*="text-cyan-500"],
+          .watch-party-lobby [class*="text-cyan-400"] {
+            color: #83b8ad !important;
+          }
+
+          .watch-party-lobby [class*="border-cyan-500"] {
+            border-color: rgba(120, 170, 163, 0.3) !important;
+          }
+
+          .watch-party-lobby [class*="bg-cyan-500/"] {
+            background-color: rgba(120, 170, 163, 0.12) !important;
+          }
+
+          .watch-party-lobby [class*="bg-linear-to-r"] {
+            background-image: linear-gradient(
+              110deg,
+              #659b91,
+              #83b8ad
+            ) !important;
+          }
+
+          .watch-party-lobby [class*="shadow-cyan-"] {
+            --tw-shadow-color: rgba(120, 170, 163, 0.12) !important;
+          }
+
+          .watch-party-lobby button {
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .watch-party-lobby main button {
+            min-height: 44px;
+          }
+
+          .watch-party-lobby input {
+            font-size: 16px;
+          }
+
+          .watch-party-lobby input:focus {
+            border-color: #78aaa3;
+          }
+
+          .watch-party-lobby input::placeholder {
+            opacity: 0.65;
+          }
+
+          .watch-party-lobby main > div:first-child {
+            margin-bottom: 1.5rem;
+          }
+
+          .watch-party-lobby [class*="tracking-[0.18em]"] {
+            letter-spacing: 0.12em;
+          }
+
+          .watch-party-lobby aside {
+            gap: 1rem;
+          }
+
+          .watch-party-lobby aside > div {
+            padding: 1.25rem;
+          }
+
+          .watch-party-lobby > div > p:last-child {
+            margin-bottom: 0.5rem;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .watch-party-lobby main {
+            padding: 0.875rem;
+          }
+
+          .watch-party-lobby header h1 {
+            font-size: 2.1rem;
+          }
+
+          .watch-party-lobby [class*="text-3xl"] {
+            font-size: 1.6rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .watch-party-lobby * {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[110px]"

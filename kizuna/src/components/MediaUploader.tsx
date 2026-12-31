@@ -74,9 +74,6 @@ function MediaUploader({
     (item) => !removedMediaIds.includes(item.id)
   );
 
-  const visibleMediaCount =
-    visibleExistingMedia.length + newMedia.length;
-
   const imageCount =
     visibleExistingMedia.filter((item) => item.type === "image").length +
     newMedia.filter((item) => item.type === "image").length;
@@ -84,6 +81,8 @@ function MediaUploader({
   const videoCount =
     visibleExistingMedia.filter((item) => item.type === "video").length +
     newMedia.filter((item) => item.type === "video").length;
+
+  const visibleMediaCount = imageCount + videoCount;
 
   // Load existing IndexedDB media previews.
   useEffect(() => {
@@ -280,13 +279,46 @@ function MediaUploader({
   }
 
   return (
-    <div className="mt-4">
-      <h3
-        className="mb-3 font-medium"
-        style={{ color: "var(--text-primary)" }}
-      >
-        Photos & Videos
-      </h3>
+    <section className="kizuna-media-uploader">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h3
+            className="text-sm font-semibold sm:text-base"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Photos & Videos
+          </h3>
+
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Add photos or videos to your post.
+          </p>
+        </div>
+
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: "rgba(120,170,163,0.13)",
+            color: "var(--accent)",
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-5 w-5"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="8.5" cy="9" r="1.5" />
+            <path d="m21 15-5-5L5 20" />
+          </svg>
+        </div>
+      </div>
 
       <input
         ref={fileInputRef}
@@ -294,137 +326,286 @@ function MediaUploader({
         accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
         multiple
         onChange={handleFileSelect}
-        className="hidden"
+        className="sr-only"
+        aria-label="Select photos or videos"
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {/* Existing Media */}
-        {visibleExistingMedia.map((item) => {
-          const mediaUrl = resolvedUrls[item.id];
+      {visibleMediaCount > 0 && (
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+          {/* Existing Media */}
+          {visibleExistingMedia.map((item) => {
+            const mediaUrl = resolvedUrls[item.id];
 
-          return (
+            return (
+              <div
+                key={item.id}
+                className="kizuna-media-card group relative aspect-square overflow-hidden rounded-xl border"
+                style={{
+                  borderColor: "var(--border)",
+                  backgroundColor: "var(--bg-secondary)",
+                }}
+              >
+                {mediaUrl ? (
+                  item.type === "image" ? (
+                    <img
+                      src={mediaUrl}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={mediaUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-cover"
+                    />
+                  )
+                ) : (
+                  <div
+                    className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {loadingMedia ? (
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    ) : (
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        className="h-7 w-7"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      >
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <path d="M8 10h8m-8 4h5" />
+                      </svg>
+                    )}
+
+                    <span className="text-xs">
+                      {loadingMedia ? "Loading media..." : "Media unavailable"}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => removeExistingMedia(item.id)}
+                  className="kizuna-media-remove absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105"
+                  style={{ backgroundColor: "rgba(20,25,31,0.78)" }}
+                  aria-label={`Remove ${item.name}`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="h-4 w-4"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="m7 7 10 10M17 7 7 17" />
+                  </svg>
+                </button>
+
+                {item.type === "video" && (
+                  <span className="absolute bottom-2 left-2 rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
+                    VIDEO
+                  </span>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Newly Selected Media */}
+          {newMedia.map((item) => (
             <div
               key={item.id}
-              className="relative overflow-hidden rounded-xl border"
-              style={{ borderColor: "var(--border)" }}
+              className="kizuna-media-card group relative aspect-square overflow-hidden rounded-xl border"
+              style={{
+                borderColor: "var(--accent)",
+                backgroundColor: "var(--bg-secondary)",
+              }}
             >
-              {mediaUrl ? (
-                item.type === "image" ? (
-                  <img
-                    src={mediaUrl}
-                    alt={item.name}
-                    className="h-36 w-full object-cover"
-                  />
-                ) : (
-                  <video
-                    src={mediaUrl}
-                    controls
-                    className="h-36 w-full object-cover"
-                  />
-                )
+              {item.type === "image" ? (
+                <img
+                  src={item.url}
+                  alt={item.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
               ) : (
-                <div
-                  className="flex h-36 items-center justify-center text-xs"
-                  style={{
-                    backgroundColor: "var(--bg-secondary)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {loadingMedia ? "Loading media..." : "Media unavailable"}
-                </div>
+                <video
+                  src={item.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-cover"
+                />
               )}
 
               <button
                 type="button"
-                onClick={() => removeExistingMedia(item.id)}
-                className="absolute right-2 top-2 rounded-full bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-500"
+                onClick={() => removeNewMedia(item.id)}
+                className="kizuna-media-remove absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105"
+                style={{ backgroundColor: "rgba(20,25,31,0.78)" }}
                 aria-label={`Remove ${item.name}`}
               >
-                ✕
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="m7 7 10 10M17 7 7 17" />
+                </svg>
               </button>
+
+              <span
+                className="absolute bottom-2 left-2 rounded-md px-2 py-1 text-[10px] font-bold"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  color: "#071514",
+                }}
+              >
+                NEW
+              </span>
+
+              {item.type === "video" && (
+                <span className="absolute bottom-2 right-2 rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">
+                  VIDEO
+                </span>
+              )}
             </div>
-          );
-        })}
+          ))}
+        </div>
+      )}
 
-        {/* Newly Selected Media */}
-        {newMedia.map((item) => (
-          <div
-            key={item.id}
-            className="relative overflow-hidden rounded-xl border border-violet-500"
-          >
-            {item.type === "image" ? (
-              <img
-                src={item.url}
-                alt={item.name}
-                className="h-36 w-full object-cover"
-              />
-            ) : (
-              <video
-                src={item.url}
-                controls
-                className="h-36 w-full object-cover"
-              />
-            )}
-
-            <button
-              type="button"
-              onClick={() => removeNewMedia(item.id)}
-              className="absolute right-2 top-2 rounded-full bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-500"
-              aria-label={`Remove ${item.name}`}
-            >
-              ✕
-            </button>
-
-            <span className="absolute bottom-2 left-2 rounded bg-violet-600 px-2 py-1 text-xs text-white">
-              New
-            </span>
-          </div>
-        ))}
-      </div>
-
+      {/* Upload Area */}
       <button
         type="button"
         onClick={openFilePicker}
-        className="mt-4 w-full rounded-xl border border-dashed px-4 py-4 text-sm transition hover:border-violet-500"
+        className="kizuna-media-upload flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-5 text-center transition sm:min-h-32"
         style={{
-          borderColor: "var(--border)",
+          borderColor: "var(--accent)",
+          backgroundColor: "rgba(120,170,163,0.055)",
           color: "var(--text-secondary)",
-          backgroundColor: "var(--bg-secondary)",
         }}
       >
-        + Add Photos or Videos
+        <span
+          className="flex h-10 w-10 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: "rgba(120,170,163,0.15)",
+            color: "var(--accent)",
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-5 w-5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M12 16V4m-4 4 4-4 4 4" />
+            <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+          </svg>
+        </span>
+
+        <span
+          className="text-sm font-semibold"
+          style={{ color: "var(--text-primary)" }}
+        >
+          Add Photos or Videos
+        </span>
+
+        <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          Tap to browse your device
+        </span>
       </button>
 
-      <p
-        className="mt-2 text-xs"
-        style={{ color: "var(--text-muted)" }}
-      >
-        {imageCount}/{MAX_IMAGES} photos · {videoCount}/{MAX_VIDEOS} videos
-      </p>
+      {/* Media Counters */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          className="rounded-lg px-3 py-1.5 text-xs font-medium"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          Photos: <strong style={{ color: "var(--text-primary)" }}>{imageCount}/{MAX_IMAGES}</strong>
+        </span>
+
+        <span
+          className="rounded-lg px-3 py-1.5 text-xs font-medium"
+          style={{
+            backgroundColor: "var(--bg-secondary)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          Videos: <strong style={{ color: "var(--text-primary)" }}>{videoCount}/{MAX_VIDEOS}</strong>
+        </span>
+      </div>
 
       <p
-        className="mt-1 text-xs"
+        className="mt-2 text-[11px] leading-relaxed sm:text-xs"
         style={{ color: "var(--text-muted)" }}
       >
-        Photos: JPG, PNG, WEBP (10 MB each).
-        Videos: MP4, WEBM (100 MB each).
+        JPG, PNG, WEBP up to 10 MB each. MP4 and WEBM videos up to 100 MB each.
       </p>
 
       {error && (
-        <p className="mt-2 whitespace-pre-line text-sm text-red-500">
-          {error}
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-xs leading-relaxed text-red-400"
+        >
+          <div className="mb-1 flex items-center gap-2 font-semibold">
+            <span aria-hidden="true">!</span>
+            Upload notice
+          </div>
+          <p className="whitespace-pre-line">{error}</p>
+        </div>
+      )}
+
+      {visibleMediaCount === 0 && !error && (
+        <p
+          className="mt-3 text-center text-xs"
+          style={{ color: "var(--text-muted)" }}
+        >
+          No photos or videos selected yet.
         </p>
       )}
 
-      {visibleMediaCount === 0 && (
-        <p
-          className="mt-3 text-center text-sm"
-          style={{ color: "var(--text-muted)" }}
-        >
-          No photos or videos selected.
-        </p>
-      )}
-    </div>
+      <style>{`
+        .kizuna-media-upload:hover {
+          background-color: rgba(120,170,163,0.10) !important;
+        }
+
+        .kizuna-media-upload:focus-visible,
+        .kizuna-media-remove:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 3px;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          .kizuna-media-card .kizuna-media-remove {
+            opacity: 0.82;
+          }
+
+          .kizuna-media-card:hover .kizuna-media-remove {
+            opacity: 1;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kizuna-media-uploader *,
+          .kizuna-media-uploader *::before,
+          .kizuna-media-uploader *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+    </section>
   );
 }
 
