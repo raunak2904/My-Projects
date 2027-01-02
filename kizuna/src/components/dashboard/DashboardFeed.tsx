@@ -50,31 +50,31 @@ function DashboardFeed() {
       <style>{`
         @media (max-width: 639px) {
           .kizuna-dashboard-feed {
-            gap: 18px;
+            gap: 19px;
           }
 
           .kizuna-dashboard-feed .feed-heading {
-            padding: 2px 3px 0;
+            padding: 3px 3px 0;
           }
 
           .kizuna-dashboard-feed .feed-heading h1 {
-            font-size: 20px;
-            letter-spacing: -0.035em;
+            font-size: 21px;
+            letter-spacing: -0.04em;
           }
 
           .kizuna-dashboard-feed .feed-heading p {
             margin-top: 5px;
             font-size: 11px;
-            line-height: 1.5;
+            line-height: 1.6;
           }
 
           .kizuna-dashboard-feed .feed-posts {
-            gap: 15px;
+            gap: 16px;
           }
 
           .kizuna-dashboard-feed .feed-empty {
-            padding: 34px 19px;
-            border-radius: 23px;
+            padding: 36px 19px;
+            border-radius: 24px;
           }
 
           .kizuna-dashboard-feed .feed-empty-icon {
@@ -89,7 +89,7 @@ function DashboardFeed() {
 
           .kizuna-dashboard-feed .feed-empty p {
             font-size: 12px;
-            line-height: 1.7;
+            line-height: 1.75;
           }
         }
 
@@ -110,8 +110,8 @@ function DashboardFeed() {
             <span
               className="h-2 w-2 shrink-0 rounded-full"
               style={{
-                backgroundColor: "#78AAA3",
-                boxShadow: "0 0 10px rgba(120,170,163,0.45)",
+                backgroundColor: "#35D8F2",
+                boxShadow: "0 0 11px rgba(53,216,242,0.5)",
               }}
             />
 
@@ -150,16 +150,16 @@ function DashboardFeed() {
           <div
             className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full blur-3xl"
             style={{
-              backgroundColor: "rgba(120,170,163,0.09)",
+              backgroundColor: "rgba(53,216,242,0.09)",
             }}
           />
 
           <div
             className="feed-empty-icon relative mb-5 flex h-[68px] w-[68px] items-center justify-center rounded-[1.4rem] border text-3xl"
             style={{
-              backgroundColor: "rgba(120,170,163,0.12)",
-              borderColor: "rgba(120,170,163,0.22)",
-              color: "#A3C4B5",
+              backgroundColor: "rgba(53,216,242,0.10)",
+              borderColor: "rgba(53,216,242,0.22)",
+              color: "#35D8F2",
             }}
           >
             ✨
@@ -185,9 +185,9 @@ function DashboardFeed() {
               href="/discover"
               className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold transition duration-200 hover:brightness-110 active:scale-[0.98]"
               style={{
-                backgroundColor: "#78AAA3",
-                color: "#0B1118",
-                boxShadow: "0 5px 18px rgba(120,170,163,0.18)",
+                backgroundColor: "#35D8F2",
+                color: "#07131D",
+                boxShadow: "0 5px 20px rgba(53,216,242,0.18)",
               }}
             >
               Discover people

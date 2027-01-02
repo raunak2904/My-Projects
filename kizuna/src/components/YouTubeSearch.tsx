@@ -33,9 +33,7 @@ function getYouTubeVideoId(urlValue: string): string | null {
     } else {
       const pathParts = url.pathname.split("/").filter(Boolean);
 
-      if (
-        ["shorts", "embed", "live"].includes(pathParts[0] ?? "")
-      ) {
+      if (["shorts", "embed", "live"].includes(pathParts[0] ?? "")) {
         videoId = pathParts[1] ?? null;
       }
     }
@@ -104,24 +102,191 @@ function YouTubeSearch({
   };
 
   return (
-    <div
-      className="rounded-2xl border p-6 shadow-lg"
-      style={{
-        backgroundColor: "var(--bg-card)",
-        borderColor: "var(--border)",
-      }}
-    >
+    <section className="kys-container">
+      <style>{`
+        .kys-container {
+          min-width: 0;
+          padding: 20px;
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          background: var(--bg-card);
+          color: var(--text-primary);
+        }
+
+        .kys-input {
+          width: 100%;
+          min-width: 0;
+          min-height: 46px;
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          padding: 11px 14px;
+          background: var(--bg-secondary);
+          color: var(--text-primary);
+          font-size: 13px;
+          outline: none;
+          transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .kys-input::placeholder {
+          color: var(--text-muted);
+        }
+
+        .kys-input:focus {
+          border-color: var(--accent);
+          box-shadow: 0 0 0 3px rgba(120,170,163,0.13);
+        }
+
+        .kys-button {
+          display: inline-flex;
+          min-height: 44px;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 0 19px;
+          border: 1px solid transparent;
+          border-radius: 12px;
+          background: var(--accent);
+          color: #071514;
+          font-size: 12px;
+          font-weight: 750;
+          transition: filter 150ms ease, opacity 150ms ease;
+        }
+
+        .kys-button:hover:not(:disabled) {
+          filter: brightness(1.08);
+        }
+
+        .kys-button:disabled {
+          cursor: not-allowed;
+          opacity: 0.45;
+        }
+
+        .kys-button:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 3px;
+        }
+
+        .kys-result {
+          display: flex;
+          min-width: 0;
+          align-items: center;
+          gap: 14px;
+          padding: 12px;
+          border: 1px solid var(--border);
+          border-radius: 15px;
+          background: var(--bg-secondary);
+          transition: border-color 150ms ease;
+        }
+
+        .kys-result:hover {
+          border-color: var(--accent);
+        }
+
+        .kys-thumbnail {
+          width: 144px;
+          aspect-ratio: 16 / 9;
+          flex-shrink: 0;
+          border-radius: 10px;
+          background: var(--bg-card);
+          object-fit: cover;
+        }
+
+        .kys-empty {
+          display: flex;
+          min-height: 150px;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          border: 1px dashed var(--border);
+          border-radius: 15px;
+          background: var(--bg-secondary);
+          text-align: center;
+        }
+
+        .kys-empty-icon {
+          display: flex;
+          width: 43px;
+          height: 43px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 14px;
+          background: rgba(120,170,163,0.13);
+          color: var(--accent);
+        }
+
+        .kys-message {
+          margin-top: 11px;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        @media (max-width: 640px) {
+          .kys-container {
+            padding: 15px;
+            border-radius: 17px;
+          }
+
+          .kys-result {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 11px;
+          }
+
+          .kys-thumbnail {
+            width: 100%;
+          }
+
+          .kys-result .kys-button {
+            width: 100%;
+          }
+
+          .kys-container form > .kys-button {
+            width: 100%;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kys-container *,
+          .kys-container *::before,
+          .kys-container *::after {
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
       {/* Header */}
       <div>
-        <h2
-          className="text-xl font-bold"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Discover YouTube
-        </h2>
+        <div className="flex items-center gap-2">
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-xl"
+            style={{
+              background: "rgba(120,170,163,0.13)",
+              color: "var(--accent)",
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-5 w-5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+              <path d="m10 8 4 3-4 3V8Z" />
+            </svg>
+          </span>
+
+          <h2 className="text-lg font-bold sm:text-xl">
+            Discover YouTube
+          </h2>
+        </div>
 
         <p
-          className="mt-2 text-sm"
+          className="mt-3 text-xs leading-relaxed sm:text-sm"
           style={{ color: "var(--text-secondary)" }}
         >
           Search for videos without interrupting the current playback.
@@ -138,22 +303,42 @@ function YouTubeSearch({
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search songs, movies, videos..."
-          className="min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition placeholder:text-gray-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15"
-          style={inputStyle}
+          aria-label="Search YouTube videos"
+          className="kys-input flex-1"
         />
 
         <button
           type="submit"
           disabled={!searchQuery.trim() || isSearching}
-          className="rounded-xl bg-violet-600 px-6 py-3 font-semibold text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="kys-button sm:min-w-[115px]"
         >
-          {isSearching ? "Searching..." : "Search"}
+          {isSearching ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Searching...
+            </>
+          ) : (
+            <>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-4 w-4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              Search
+            </>
+          )}
         </button>
       </form>
 
       {/* Search Error */}
       {error && (
-        <p className="mt-4 text-sm text-red-500">
+        <p role="alert" className="kys-message text-red-400">
           {error}
         </p>
       )}
@@ -161,38 +346,35 @@ function YouTubeSearch({
       {/* Search Results */}
       {results.length > 0 && (
         <div className="mt-6 space-y-4">
-          <h3
-            className="font-semibold"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Search Results
-          </h3>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-bold">
+              Search Results
+            </h3>
+
+            <span
+              className="text-xs"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {results.length} videos
+            </span>
+          </div>
 
           {results.map((video) => (
-            <div
-              key={video.videoId}
-              className="flex flex-col gap-4 rounded-xl border p-3 transition hover:border-violet-500/40 sm:flex-row sm:items-center"
-              style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderColor: "var(--border)",
-              }}
-            >
+            <article key={video.videoId} className="kys-result">
               <img
                 src={video.thumbnailUrl}
                 alt={video.title}
-                className="aspect-video w-full rounded-lg object-cover sm:w-36"
+                loading="lazy"
+                className="kys-thumbnail"
               />
 
               <div className="min-w-0 flex-1">
-                <h4
-                  className="font-semibold"
-                  style={{ color: "var(--text-primary)" }}
-                >
+                <h4 className="line-clamp-2 text-sm font-bold">
                   {video.title}
                 </h4>
 
                 <p
-                  className="mt-1 text-sm"
+                  className="mt-2 truncate text-xs"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {video.channelTitle}
@@ -202,32 +384,50 @@ function YouTubeSearch({
               <button
                 type="button"
                 onClick={() => onAddToQueue(video)}
-                className="shrink-0 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500"
+                className="kys-button shrink-0"
               >
-                + Add to Queue
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add to Queue
               </button>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
       {/* Empty Search State */}
       {!isSearching && !error && results.length === 0 && (
-        <div
-          className="mt-6 rounded-xl border border-dashed p-6 text-center"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <p className="text-3xl">🔎</p>
+        <div className="kys-empty mt-6">
+          <span className="kys-empty-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-6 w-6"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+              <path d="m10 8 4 3-4 3V8Z" />
+            </svg>
+          </span>
 
-          <p
-            className="mt-3 font-medium"
-            style={{ color: "var(--text-primary)" }}
-          >
+          <p className="mt-3 text-sm font-semibold">
             Find something to watch together
           </p>
 
           <p
-            className="mt-1 text-sm"
+            className="mt-2 max-w-xs text-xs leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
             Search YouTube and suggest videos to your party.
@@ -240,19 +440,32 @@ function YouTubeSearch({
         className="mt-6 border-t pt-6"
         style={{ borderColor: "var(--border)" }}
       >
-        <h3
-          className="font-semibold"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Suggest YouTube Video by Link
-        </h3>
+        <div className="flex items-center gap-2">
+          <span style={{ color: "var(--accent)" }}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-5 w-5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.71" />
+            </svg>
+          </span>
+
+          <h3 className="text-sm font-bold">
+            Suggest Video by Link
+          </h3>
+        </div>
 
         <p
-          className="mt-2 text-sm"
+          className="mt-2 text-xs leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          Can't search yet? Paste a YouTube video link to suggest it
-          directly to your party.
+          Paste a YouTube video link to suggest it directly to your party.
         </p>
 
         <form
@@ -265,16 +478,17 @@ function YouTubeSearch({
             onChange={(event) => {
               setVideoUrl(event.target.value);
               setLinkMessage("");
+              setLinkError(false);
             }}
             placeholder="https://www.youtube.com/watch?v=..."
-            className="min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition placeholder:text-gray-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15"
-            style={inputStyle}
+            aria-label="YouTube video link"
+            className="kys-input flex-1"
           />
 
           <button
             type="submit"
             disabled={!videoUrl.trim()}
-            className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="kys-button"
           >
             Suggest for Approval
           </button>
@@ -282,9 +496,11 @@ function YouTubeSearch({
 
         {linkMessage && (
           <p
-            className={`mt-3 text-sm ${
-              linkError ? "text-red-500" : "text-emerald-500"
+            role={linkError ? "alert" : "status"}
+            className={`kys-message ${
+              linkError ? "text-red-400" : ""
             }`}
+            style={!linkError ? { color: "var(--accent)" } : undefined}
           >
             {linkMessage}
           </p>
@@ -293,13 +509,13 @@ function YouTubeSearch({
 
       {/* Footer Note */}
       <p
-        className="mt-5 text-xs"
+        className="mt-5 text-xs leading-relaxed"
         style={{ color: "var(--text-secondary)" }}
       >
         Adding a video sends it for host approval. It won't interrupt
         the currently playing video.
       </p>
-    </div>
+    </section>
   );
 }
 

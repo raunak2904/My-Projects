@@ -305,62 +305,55 @@ function WatchParty() {
       }}
     >
       <style>{`
+        .watch-party-lobby {
+          --watch-accent: #78aaa3;
+          --watch-accent-soft: rgba(120, 170, 163, 0.12);
+          --watch-accent-border: rgba(120, 170, 163, 0.32);
+        }
+
+        .watch-party-lobby button {
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .watch-party-lobby button:focus-visible,
+        .watch-party-lobby input:focus-visible {
+          outline: 2px solid var(--watch-accent);
+          outline-offset: 3px;
+        }
+
         @media (max-width: 767px) {
           .watch-party-lobby {
-            padding-top: 1.5rem;
-            padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+            padding: 1rem 0.875rem calc(6.5rem + env(safe-area-inset-bottom));
           }
 
           .watch-party-lobby header {
-            margin-bottom: 1.75rem;
+            margin-bottom: 1.25rem;
           }
 
           .watch-party-lobby header h1 {
-            font-size: clamp(2.15rem, 9vw, 3rem);
+            font-size: clamp(2rem, 8vw, 2.65rem);
             line-height: 1.12;
           }
 
           .watch-party-lobby header p {
-            max-width: 22rem;
+            margin-top: 0.75rem;
+            font-size: 0.85rem;
+            line-height: 1.55;
           }
 
           .watch-party-lobby main {
-            padding: 1.125rem;
-            border-radius: 1.5rem;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
+            padding: 1rem;
+            border-radius: 1.4rem;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.14);
           }
 
-          .watch-party-lobby aside > div {
-            border-radius: 1.5rem;
+          .watch-party-lobby main > div:first-child {
+            margin-bottom: 1.25rem;
           }
 
-          .watch-party-lobby [class*="text-cyan-500"],
-          .watch-party-lobby [class*="text-cyan-400"] {
-            color: #83b8ad !important;
-          }
-
-          .watch-party-lobby [class*="border-cyan-500"] {
-            border-color: rgba(120, 170, 163, 0.3) !important;
-          }
-
-          .watch-party-lobby [class*="bg-cyan-500/"] {
-            background-color: rgba(120, 170, 163, 0.12) !important;
-          }
-
-          .watch-party-lobby [class*="bg-linear-to-r"] {
-            background-image: linear-gradient(
-              110deg,
-              #659b91,
-              #83b8ad
-            ) !important;
-          }
-
-          .watch-party-lobby [class*="shadow-cyan-"] {
-            --tw-shadow-color: rgba(120, 170, 163, 0.12) !important;
-          }
-
-          .watch-party-lobby button {
-            -webkit-tap-highlight-color: transparent;
+          .watch-party-lobby main h2 {
+            font-size: 1.35rem;
+            line-height: 1.35;
           }
 
           .watch-party-lobby main button {
@@ -368,54 +361,147 @@ function WatchParty() {
           }
 
           .watch-party-lobby input {
+            min-width: 0;
             font-size: 16px;
-          }
-
-          .watch-party-lobby input:focus {
-            border-color: #78aaa3;
           }
 
           .watch-party-lobby input::placeholder {
             opacity: 0.65;
           }
 
-          .watch-party-lobby main > div:first-child {
-            margin-bottom: 1.5rem;
+          .watch-party-lobby .watch-source-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
           }
 
-          .watch-party-lobby [class*="tracking-[0.18em]"] {
-            letter-spacing: 0.12em;
+          .watch-party-lobby .watch-source-card {
+            min-width: 0;
+            min-height: 84px;
+            padding: 0.7rem 0.5rem;
+            border-radius: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 0.45rem;
+          }
+
+          .watch-party-lobby .watch-source-card .watch-source-icon {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 0.65rem;
+            font-size: 1rem;
+          }
+
+          .watch-party-lobby .watch-source-card .watch-source-title {
+            margin: 0;
+            font-size: 0.72rem;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+          }
+
+          .watch-party-lobby .watch-source-card .watch-source-description,
+          .watch-party-lobby .watch-source-card .watch-source-detail {
+            display: none;
+          }
+
+          .watch-party-lobby .watch-source-card .watch-source-check {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.45rem;
+            width: 1rem;
+            height: 1rem;
+            font-size: 0.6rem;
+          }
+
+          .watch-party-lobby .watch-source-pill {
+            border-radius: 0.9rem;
+          }
+
+          .watch-party-lobby .watch-tab-container {
+            margin-bottom: 1.5rem;
+            padding: 0.25rem;
+            border-radius: 0.9rem;
+          }
+
+          .watch-party-lobby .watch-tab-button {
+            min-width: 0;
+            min-height: 42px;
+            padding: 0.65rem 0.25rem;
+            border-radius: 0.7rem;
+            font-size: 0.78rem;
+            white-space: nowrap;
+          }
+
+          .watch-party-lobby .watch-tab-button span {
+            margin-right: 0.3rem;
+          }
+
+          .watch-party-lobby .watch-create-button {
+            min-height: 48px;
+            border-radius: 0.9rem;
+            padding: 0.85rem 1rem;
+            font-size: 0.9rem;
+          }
+
+          .watch-party-lobby .watch-url-field {
+            border-radius: 0.9rem;
+          }
+
+          .watch-party-lobby .watch-url-field input {
+            padding-top: 0.9rem;
+            padding-bottom: 0.9rem;
           }
 
           .watch-party-lobby aside {
-            gap: 1rem;
+            display: none;
           }
 
-          .watch-party-lobby aside > div {
-            padding: 1.25rem;
+          .watch-party-lobby .watch-footer {
+            margin-top: 1.5rem;
           }
 
-          .watch-party-lobby > div > p:last-child {
-            margin-bottom: 0.5rem;
+          .watch-party-lobby .watch-footer {
+            font-size: 0.7rem;
+          }
+
+          .watch-party-lobby .watch-success-card {
+            padding: 1rem;
+            border-radius: 1rem;
           }
         }
 
-        @media (max-width: 380px) {
+        @media (max-width: 360px) {
+          .watch-party-lobby {
+            padding-right: 0.65rem;
+            padding-left: 0.65rem;
+          }
+
           .watch-party-lobby main {
-            padding: 0.875rem;
+            padding: 0.8rem;
           }
 
-          .watch-party-lobby header h1 {
-            font-size: 2.1rem;
+          .watch-party-lobby .watch-source-grid {
+            gap: 0.35rem;
           }
 
-          .watch-party-lobby [class*="text-3xl"] {
-            font-size: 1.6rem;
+          .watch-party-lobby .watch-source-card {
+            padding: 0.6rem 0.35rem;
+          }
+
+          .watch-party-lobby .watch-source-card .watch-source-title {
+            font-size: 0.66rem;
+          }
+
+          .watch-party-lobby .watch-tab-button {
+            font-size: 0.72rem;
           }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .watch-party-lobby * {
+          .watch-party-lobby *,
+          .watch-party-lobby *::before,
+          .watch-party-lobby *::after {
             scroll-behavior: auto !important;
             animation-duration: 0.01ms !important;
             transition-duration: 0.01ms !important;
@@ -425,18 +511,30 @@ function WatchParty() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[110px]"
+        className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full blur-[110px]"
+        style={{ backgroundColor: "rgba(120,170,163,0.08)" }}
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-[35%] h-72 w-72 rounded-full bg-blue-500/5 blur-[100px]"
+        className="pointer-events-none absolute right-0 top-[35%] h-72 w-72 rounded-full blur-[100px]"
+        style={{ backgroundColor: "rgba(131,184,194,0.04)" }}
       />
 
       <div className="relative mx-auto max-w-6xl">
         <header className="mb-12 text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-500">
-            <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
+          <div
+            className="mb-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em]"
+            style={{
+              color: "var(--accent)",
+              backgroundColor: "var(--bg-card)",
+              borderColor: "var(--border)",
+            }}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: "var(--accent)" }}
+            />
             Kizuna Watch Party
           </div>
 
@@ -445,7 +543,10 @@ function WatchParty() {
             style={primaryTextStyle}
           >
             Watch together.
-            <span className="mt-2 block bg-linear-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+            <span
+              className="mt-2 block"
+              style={{ color: "var(--accent)" }}
+            >
               Feel closer.
             </span>
           </h1>
@@ -466,7 +567,7 @@ function WatchParty() {
           >
             <div
               ref={tabContainerRef}
-              className="relative mb-8 grid grid-cols-2 gap-1 rounded-2xl border p-1.5"
+              className="watch-tab-container relative mb-8 grid grid-cols-2 gap-1 rounded-2xl border p-1.5"
               style={{
                 backgroundColor: "var(--bg-primary)",
                 borderColor: "var(--border)",
@@ -474,13 +575,15 @@ function WatchParty() {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute z-0 rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-600/20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                className="pointer-events-none absolute z-0 rounded-xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                 style={{
                   left: 0,
                   top: 0,
                   width: `${tabPill.width}px`,
                   height: `${tabPill.height}px`,
                   transform: `translate(${tabPill.left}px, ${tabPill.top}px)`,
+                  backgroundColor: "var(--accent)",
+                  boxShadow: "0 5px 18px rgba(120,170,163,0.16)",
                 }}
               />
 
@@ -491,7 +594,7 @@ function WatchParty() {
                 type="button"
                 onClick={() => handleTabChange("create")}
                 aria-pressed={activeTab === "create"}
-                className="relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
+                className="watch-tab-button relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
                 style={{
                   color:
                     activeTab === "create"
@@ -510,7 +613,7 @@ function WatchParty() {
                 type="button"
                 onClick={() => handleTabChange("join")}
                 aria-pressed={activeTab === "join"}
-                className="relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
+                className="watch-tab-button relative z-10 rounded-xl py-3.5 text-sm font-semibold transition-colors motion-reduce:transition-none"
                 style={{
                   color:
                     activeTab === "join"
@@ -526,7 +629,10 @@ function WatchParty() {
             {activeTab === "create" && (
               <div className="space-y-7">
                 <div>
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-500">
+                  <div
+                    className="mb-2 text-xs font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: "var(--accent)" }}
+                  >
                     Start something together
                   </div>
 
@@ -549,17 +655,20 @@ function WatchParty() {
 
                   <div
                     ref={sourceContainerRef}
-                    className="relative grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    className="watch-source-grid relative grid grid-cols-1 gap-3 sm:grid-cols-3"
                   >
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute z-0 rounded-2xl border border-cyan-500/60 bg-cyan-500/10 shadow-[0_0_25px_rgba(34,211,238,0.06)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                      className="watch-source-pill pointer-events-none absolute z-0 rounded-2xl border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                       style={{
                         left: 0,
                         top: 0,
                         width: `${sourcePill.width}px`,
                         height: `${sourcePill.height}px`,
                         transform: `translate(${sourcePill.left}px, ${sourcePill.top}px)`,
+                        borderColor: "var(--accent)",
+                        backgroundColor: "var(--watch-accent-soft, rgba(120,170,163,0.10))",
+                        boxShadow: "0 0 22px rgba(120,170,163,0.05)",
                       }}
                     />
 
@@ -575,47 +684,50 @@ function WatchParty() {
                           type="button"
                           onClick={() => handleSourceChange(source.value)}
                           aria-pressed={selected}
-                          className="relative z-10 rounded-2xl border border-transparent p-4 text-left transition duration-300 hover:border-cyan-500/30 hover:bg-cyan-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 motion-reduce:transition-none"
+                          className="watch-source-card relative z-10 min-w-0 rounded-2xl border border-transparent p-4 text-left transition duration-300 hover:border-[var(--accent)]/30 focus-visible:outline-none motion-reduce:transition-none"
                           style={{
                             backgroundColor: selected
                               ? "transparent"
                               : "var(--bg-primary)",
                           }}
                         >
-                          <div className="flex items-center justify-between">
+                          <div className="flex w-full items-center justify-between">
                             <span
-                              className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl ${
-                                selected
-                                  ? "bg-cyan-500/15 text-cyan-500"
-                                  : "bg-black/5 dark:bg-white/5"
-                              }`}
+                              className="watch-source-icon flex h-11 w-11 items-center justify-center rounded-xl text-2xl"
+                              style={{
+                                color: "var(--accent)",
+                                backgroundColor: "var(--bg-card)",
+                              }}
                             >
                               {source.icon}
                             </span>
 
                             {selected && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-xs text-white">
+                              <span
+                                className="watch-source-check flex h-5 w-5 items-center justify-center rounded-full text-xs text-white"
+                                style={{ backgroundColor: "var(--accent)" }}
+                              >
                                 ✓
                               </span>
                             )}
                           </div>
 
                           <p
-                            className="mt-4 text-sm font-bold"
+                            className="watch-source-title mt-4 text-sm font-bold"
                             style={primaryTextStyle}
                           >
                             {source.title}
                           </p>
 
                           <p
-                            className="mt-1 text-xs font-medium"
+                            className="watch-source-description mt-1 text-xs font-medium"
                             style={secondaryTextStyle}
                           >
                             {source.description}
                           </p>
 
                           <p
-                            className="mt-2 text-[11px] leading-5"
+                            className="watch-source-detail mt-2 text-[11px] leading-5"
                             style={secondaryTextStyle}
                           >
                             {source.detail}
@@ -636,10 +748,18 @@ function WatchParty() {
                   </label>
 
                   <div
-                    className="flex items-center gap-3 rounded-2xl border px-4 transition focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/10"
-                    style={inputStyle}
+                    className="watch-url-field flex items-center gap-3 rounded-2xl border px-4 transition focus-within:ring-2"
+                    style={{
+                      ...inputStyle,
+                      borderColor: "var(--border)",
+                    }}
                   >
-                    <span className="text-lg text-cyan-500">↗</span>
+                    <span
+                      className="text-lg"
+                      style={{ color: "var(--accent)" }}
+                    >
+                      ↗
+                    </span>
 
                     <input
                       id="videoUrl"
@@ -670,7 +790,11 @@ function WatchParty() {
                   type="button"
                   onClick={handleCreateParty}
                   disabled={!videoUrl.trim()}
-                  className="group flex w-full items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-cyan-500 to-blue-600 py-4 font-semibold text-white shadow-lg shadow-cyan-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-600/25 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  className="watch-create-button group flex w-full items-center justify-center gap-3 rounded-2xl py-4 font-semibold text-white shadow-lg transition duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  style={{
+                    backgroundColor: "var(--accent)",
+                    boxShadow: "0 8px 22px rgba(120,170,163,0.14)",
+                  }}
                 >
                   Create watch party
                   <span className="transition-transform duration-300 group-hover:translate-x-1">
@@ -679,9 +803,20 @@ function WatchParty() {
                 </button>
 
                 {createdParty && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-5 sm:p-6">
+                  <div className="watch-success-card animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border p-5 sm:p-6"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--bg-primary)",
+                    }}
+                  >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xl text-cyan-500">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-xl text-xl"
+                        style={{
+                          backgroundColor: "var(--bg-card)",
+                          color: "var(--accent)",
+                        }}
+                      >
                         ✓
                       </span>
 
@@ -698,7 +833,7 @@ function WatchParty() {
                     <div
                       className="mt-5 rounded-2xl border p-5 text-center"
                       style={{
-                        backgroundColor: "var(--bg-primary)",
+                        backgroundColor: "var(--bg-secondary)",
                         borderColor: "var(--border)",
                       }}
                     >
@@ -709,14 +844,21 @@ function WatchParty() {
                         Invitation code
                       </p>
 
-                      <p className="mt-3 break-all text-3xl font-bold tracking-[0.18em] text-cyan-500 sm:text-4xl">
+                      <p
+                        className="mt-3 break-all text-3xl font-bold tracking-[0.18em]"
+                        style={{ color: "var(--accent)" }}
+                      >
                         {createdParty.inviteCode}
                       </p>
 
                       <button
                         type="button"
                         onClick={handleCopyCode}
-                        className="mt-4 rounded-full border border-cyan-500/30 px-5 py-2 text-xs font-semibold text-cyan-500 transition hover:bg-cyan-500/10"
+                        className="mt-4 rounded-full border px-5 py-2 text-xs font-semibold transition"
+                        style={{
+                          borderColor: "var(--border)",
+                          color: "var(--accent)",
+                        }}
                       >
                         {copied ? "✓ Copied!" : "Copy invitation code"}
                       </button>
@@ -725,7 +867,7 @@ function WatchParty() {
                     <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                       <div
                         className="rounded-xl p-3"
-                        style={{ backgroundColor: "var(--bg-primary)" }}
+                        style={{ backgroundColor: "var(--bg-secondary)" }}
                       >
                         <p style={secondaryTextStyle}>Host</p>
                         <p
@@ -738,7 +880,7 @@ function WatchParty() {
 
                       <div
                         className="rounded-xl p-3"
-                        style={{ backgroundColor: "var(--bg-primary)" }}
+                        style={{ backgroundColor: "var(--bg-secondary)" }}
                       >
                         <p style={secondaryTextStyle}>Status</p>
                         <p className="mt-1 font-semibold text-amber-500">
@@ -750,7 +892,8 @@ function WatchParty() {
                     <button
                       type="button"
                       onClick={() => handleEnterPartyRoom(createdParty)}
-                      className="mt-5 w-full rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 py-3.5 font-semibold text-white transition hover:brightness-110"
+                      className="mt-5 w-full rounded-xl py-3.5 font-semibold text-white transition hover:brightness-110"
+                      style={{ backgroundColor: "var(--accent)" }}
                     >
                       Enter watch party room →
                     </button>
@@ -777,7 +920,10 @@ function WatchParty() {
             {activeTab === "join" && (
               <div className="space-y-7">
                 <div>
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-500">
+                  <div
+                    className="mb-2 text-xs font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: "var(--accent)" }}
+                  >
                     Your friends are waiting
                   </div>
 
@@ -797,7 +943,13 @@ function WatchParty() {
                     borderColor: "var(--border)",
                   }}
                 >
-                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-2xl text-cyan-500">
+                  <div
+                    className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl"
+                    style={{
+                      backgroundColor: "var(--bg-card)",
+                      color: "var(--accent)",
+                    }}
+                  >
                     ↗
                   </div>
 
@@ -823,7 +975,7 @@ function WatchParty() {
                     }}
                     placeholder="Enter your party code"
                     autoComplete="off"
-                    className="w-full rounded-xl border px-4 py-4 text-center text-lg font-bold uppercase tracking-[0.2em] outline-none transition placeholder:text-xs placeholder:font-normal placeholder:tracking-normal focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/10"
+                    className="w-full rounded-xl border px-4 py-4 text-center text-lg font-bold uppercase tracking-[0.2em] outline-none transition placeholder:text-xs placeholder:font-normal placeholder:tracking-normal"
                     style={inputStyle}
                   />
 
@@ -839,7 +991,11 @@ function WatchParty() {
                   type="button"
                   onClick={handleJoinParty}
                   disabled={!partyCode.trim()}
-                  className="group flex w-full items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-cyan-500 to-blue-600 py-4 font-semibold text-white shadow-lg shadow-cyan-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  className="group flex w-full items-center justify-center gap-3 rounded-2xl py-4 font-semibold text-white shadow-lg transition duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  style={{
+                    backgroundColor: "var(--accent)",
+                    boxShadow: "0 8px 22px rgba(120,170,163,0.14)",
+                  }}
                 >
                   Find watch party
                   <span className="transition-transform duration-300 group-hover:translate-x-1">
@@ -848,9 +1004,20 @@ function WatchParty() {
                 </button>
 
                 {joinedParty && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-5 sm:p-6">
+                  <div className="watch-success-card animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-2xl border p-5 sm:p-6"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--bg-primary)",
+                    }}
+                  >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xl text-cyan-500">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-xl text-xl"
+                        style={{
+                          backgroundColor: "var(--bg-card)",
+                          color: "var(--accent)",
+                        }}
+                      >
                         ✓
                       </span>
 
@@ -867,7 +1034,7 @@ function WatchParty() {
                     <div
                       className="mt-5 space-y-4 rounded-xl border p-4 text-sm"
                       style={{
-                        backgroundColor: "var(--bg-primary)",
+                        backgroundColor: "var(--bg-secondary)",
                         borderColor: "var(--border)",
                       }}
                     >
@@ -914,7 +1081,8 @@ function WatchParty() {
                     <button
                       type="button"
                       onClick={() => handleEnterPartyRoom(joinedParty)}
-                      className="mt-5 w-full rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 py-3.5 font-semibold text-white transition hover:brightness-110"
+                      className="mt-5 w-full rounded-xl py-3.5 font-semibold text-white transition hover:brightness-110"
+                      style={{ backgroundColor: "var(--accent)" }}
                     >
                       Enter watch party room →
                     </button>
@@ -929,7 +1097,13 @@ function WatchParty() {
               className="overflow-hidden rounded-3xl border p-6"
               style={surfaceStyle}
             >
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-2xl text-cyan-500">
+              <div
+                className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl"
+                style={{
+                  backgroundColor: "var(--bg-primary)",
+                  color: "var(--accent)",
+                }}
+              >
                 ◉
               </div>
 
@@ -961,7 +1135,13 @@ function WatchParty() {
                   },
                 ].map((step) => (
                   <div key={step.number} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-xs font-bold text-cyan-500">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                      style={{
+                        backgroundColor: "var(--bg-primary)",
+                        color: "var(--accent)",
+                      }}
+                    >
                       {step.number}
                     </span>
 
@@ -985,8 +1165,17 @@ function WatchParty() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-cyan-500/20 bg-linear-to-br from-cyan-500/10 to-blue-500/5 p-6">
-              <div className="flex items-center gap-2 text-cyan-500">
+            <div
+              className="rounded-3xl border p-6"
+              style={{
+                borderColor: "var(--border)",
+                backgroundColor: "var(--bg-card)",
+              }}
+            >
+              <div
+                className="flex items-center gap-2"
+                style={{ color: "var(--accent)" }}
+              >
                 <span>✦</span>
                 <span className="text-xs font-bold uppercase tracking-widest">
                   A little reminder
@@ -1001,9 +1190,12 @@ function WatchParty() {
           </aside>
         </div>
 
-        <p className="mt-10 text-center text-xs" style={secondaryTextStyle}>
+        <p
+          className="watch-footer mt-10 text-center text-xs"
+          style={secondaryTextStyle}
+        >
           Made for moments worth sharing.{" "}
-          <span className="text-cyan-500">♥</span>
+          <span style={{ color: "var(--accent)" }}>♥</span>
         </p>
       </div>
     </section>

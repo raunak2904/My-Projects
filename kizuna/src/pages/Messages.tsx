@@ -38,7 +38,6 @@ function getCurrentUsername(): string {
 
     try {
       const user = JSON.parse(savedUser);
-
       const username =
         typeof user === "string" ? user : user?.username || "";
 
@@ -65,11 +64,13 @@ function Messages() {
     useState<Conversation | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([]);
-  const [search, setSearch] = useState("");
 
+  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
+  const [showCompose, setShowCompose] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -78,11 +79,8 @@ function Messages() {
   const [blockVersion, setBlockVersion] = useState(0);
 
   useEffect(() => {
-    const conversationsData = getConversations();
-    const usersData = getRegisteredUsers();
-
-    setConversations(conversationsData);
-    setUsers(usersData);
+    setConversations(getConversations());
+    setUsers(getRegisteredUsers());
 
     const loadingTimer = window.setTimeout(() => {
       setIsLoading(false);
@@ -139,7 +137,6 @@ function Messages() {
   useEffect(() => {
     const refreshAfterBlockChange = () => {
       setBlockVersion((previous) => previous + 1);
-
       setConversations(getConversations());
 
       if (selectedConversation) {
@@ -260,6 +257,7 @@ function Messages() {
     }
 
     setSearch("");
+    setShowCompose(false);
   };
 
   const toggleGroupMember = (username: string) => {
@@ -308,6 +306,7 @@ function Messages() {
       setSelectedConversation(newGroup);
 
       resetGroupForm();
+      setShowCompose(false);
     } catch (error) {
       console.error("Unable to create group:", error);
 
@@ -483,6 +482,11 @@ function Messages() {
     }
   };
 
+  const closeCompose = () => {
+    setShowCompose(false);
+    setSearch("");
+  };
+
   if (!currentUsername) {
     return (
       <main
@@ -494,7 +498,8 @@ function Messages() {
       >
         <h1 className="text-3xl font-bold">Messages</h1>
 
-        <div className="mt-6 rounded-2xl border p-8 text-center"
+        <div
+          className="mt-6 rounded-2xl border p-8 text-center"
           style={{
             backgroundColor: "var(--bg-card)",
             borderColor: "var(--border)",
@@ -509,296 +514,266 @@ function Messages() {
 
   return (
     <main
-      className="kizuna-messages-page mx-auto min-h-screen max-w-7xl px-4 py-8 md:px-6"
+      className="kizuna-messages-page mx-auto min-h-screen w-full max-w-7xl px-4 py-6 md:px-6 md:py-8"
       style={{
         backgroundColor: "var(--bg-primary)",
         color: "var(--text-primary)",
       }}
     >
-      <style>
-        {`
-          @keyframes messagesContentEnter {
-            from {
-              opacity: 0;
-              transform: translateY(6px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
+      <style>{`
+        .kizuna-messages-page {
+          --messages-purple: #873cff;
+          --messages-purple-bright: #963fff;
+          --messages-purple-soft: rgba(135, 60, 255, 0.13);
+          --messages-purple-border: rgba(135, 60, 255, 0.28);
+        }
 
-          .messages-content-enter {
-            animation: messagesContentEnter 450ms
-              cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
+        .kizuna-messages-page button:focus-visible,
+        .kizuna-messages-page input:focus-visible,
+        .kizuna-messages-page textarea:focus-visible {
+          outline: 2px solid var(--messages-purple-bright);
+          outline-offset: 2px;
+        }
 
+        .kizuna-messages-shell {
+          height: 690px;
+          min-height: 520px;
+          background: var(--bg-primary);
+          border: 1px solid var(--border);
+          border-radius: 22px;
+          overflow: hidden;
+        }
+
+        .kizuna-messages-inbox {
+          width: 100%;
+          max-width: 850px;
+          margin: 0 auto;
+          height: 100%;
+        }
+
+        .messages-compose-overlay {
+          background: rgba(0, 0, 0, 0.68);
+          backdrop-filter: blur(9px);
+        }
+
+        .messages-compose-panel {
+          width: min(100%, 510px);
+          max-height: min(680px, 88dvh);
+          overflow-y: auto;
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          border-radius: 24px;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+        }
+
+        .messages-compose-input,
+        .messages-group-input {
+          width: 100%;
+          border: 1px solid var(--border);
+          border-radius: 13px;
+          background: var(--bg-secondary);
+          color: var(--text-primary);
+          outline: none;
+          transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .messages-compose-input {
+          min-height: 48px;
+          padding: 0 15px;
+        }
+
+        .messages-group-input {
+          padding: 12px 14px;
+        }
+
+        .messages-compose-input:focus,
+        .messages-group-input:focus {
+          border-color: var(--messages-purple);
+          box-shadow: 0 0 0 3px var(--messages-purple-soft);
+        }
+
+        .messages-compose-user {
+          display: flex;
+          width: 100%;
+          align-items: center;
+          gap: 12px;
+          padding: 11px;
+          border-radius: 13px;
+          text-align: left;
+          transition: background 150ms ease;
+        }
+
+        .messages-compose-user:hover {
+          background: var(--messages-purple-soft);
+        }
+
+        .messages-compose-avatar {
+          display: flex;
+          width: 43px;
+          height: 43px;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #7134ed, #963cff);
+          color: white;
+          font-weight: 700;
+        }
+
+        .messages-compose-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .messages-primary-button {
+          min-height: 43px;
+          padding: 0 17px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #7134ed, #963cff);
+          color: white;
+          font-size: 13px;
+          font-weight: 700;
+          transition: filter 150ms ease, transform 150ms ease;
+        }
+
+        .messages-primary-button:hover:not(:disabled) {
+          filter: brightness(1.12);
+          transform: translateY(-1px);
+        }
+
+        .messages-primary-button:disabled {
+          cursor: not-allowed;
+          opacity: 0.45;
+        }
+
+        .messages-secondary-button {
+          min-height: 43px;
+          padding: 0 16px;
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          color: var(--text-secondary);
+          font-size: 13px;
+          font-weight: 650;
+        }
+
+        .messages-modal-overlay {
+          background: rgba(0, 0, 0, 0.68);
+          backdrop-filter: blur(9px);
+        }
+
+        .messages-group-modal {
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          color: var(--text-primary);
+        }
+
+        .messages-user-result {
+          transition: background 150ms ease;
+        }
+
+        .messages-user-result:hover {
+          background: var(--messages-purple-soft);
+        }
+
+        .messages-user-avatar {
+          background: linear-gradient(135deg, #7134ed, #963cff);
+          color: white;
+        }
+
+        .messages-selected-member {
+          background: var(--messages-purple-soft);
+          color: #b58aff;
+        }
+
+        @media (max-width: 767px) {
           .kizuna-messages-page {
-            --messages-accent: #78aaa3;
-            --messages-accent-soft: rgba(120, 170, 163, 0.12);
-            --messages-accent-border: rgba(120, 170, 163, 0.28);
+            min-height: 0;
+            padding: 10px 14px calc(94px + env(safe-area-inset-bottom));
+            overflow: visible;
           }
 
-          .kizuna-messages-page button:focus-visible,
-          .kizuna-messages-page input:focus-visible,
-          .kizuna-messages-page textarea:focus-visible {
-            outline: 2px solid var(--messages-accent);
-            outline-offset: 2px;
+          .kizuna-messages-shell {
+            height: calc(100dvh - 165px);
+            min-height: 430px;
+            max-height: 850px;
+            border: 0;
+            border-radius: 0;
+            overflow: hidden;
           }
 
-          @media (max-width: 767px) {
-            .kizuna-messages-page {
-              min-height: 0;
-              padding: 12px 12px 92px;
-              overflow: hidden;
-            }
-
-            .kizuna-messages-heading {
-              margin-bottom: 12px;
-            }
-
-            .kizuna-messages-heading .messages-eyebrow {
-              font-size: 10px;
-              letter-spacing: 0.16em;
-              color: var(--messages-accent);
-            }
-
-            .kizuna-messages-heading h1 {
-              margin-top: 3px;
-              font-size: 25px;
-              line-height: 1.2;
-            }
-
-            .kizuna-messages-heading p {
-              margin-top: 4px;
-              font-size: 12px;
-            }
-
-            .kizuna-messages-shell {
-              height: calc(100dvh - 174px);
-              min-height: 390px;
-              max-height: 760px;
-              border-radius: 22px;
-              border-color: var(--messages-accent-border);
-              box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
-            }
-
-            .kizuna-messages-inbox-header {
-              padding: 14px;
-              background: var(--bg-card);
-            }
-
-            .kizuna-messages-inbox-header h2 {
-              font-size: 16px;
-            }
-
-            .kizuna-messages-page input,
-            .kizuna-messages-page textarea {
-              border-radius: 14px;
-            }
-
-            .kizuna-messages-page input:focus {
-              border-color: var(--messages-accent);
-              box-shadow: 0 0 0 3px var(--messages-accent-soft);
-            }
-
-            .kizuna-messages-page .messages-create-group-button {
-              min-height: 40px;
-              border: 1px solid var(--messages-accent-border);
-              border-radius: 13px;
-              background: var(--messages-accent-soft);
-              color: var(--messages-accent);
-              font-size: 12px;
-              font-weight: 700;
-            }
-
-            .kizuna-messages-page .messages-create-group-button:hover {
-              background: var(--messages-accent-soft);
-            }
-
-            .kizuna-messages-page .messages-user-result:hover {
-              background: var(--messages-accent-soft);
-            }
-
-            .kizuna-messages-page .messages-user-avatar {
-              background: var(--messages-accent);
-              color: #10211f;
-            }
-
-            .kizuna-messages-page .messages-modal-overlay {
-              align-items: flex-end;
-              padding: 0;
-            }
-
-            .kizuna-messages-page .messages-group-modal {
-              width: 100%;
-              max-width: none;
-              max-height: 88dvh;
-              padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
-              border-radius: 26px 26px 0 0;
-              border-bottom: 0;
-              animation: messagesSheetEnter 240ms ease-out both;
-            }
-
-            .kizuna-messages-page .messages-modal-actions {
-              position: sticky;
-              bottom: 0;
-              padding-top: 12px;
-              background: var(--bg-card);
-            }
-
-            .kizuna-messages-page .messages-modal-actions button {
-              min-height: 44px;
-              border-radius: 14px;
-            }
-
-            .kizuna-messages-page .messages-selected-member {
-              background: var(--messages-accent-soft);
-              color: var(--messages-accent);
-            }
+          .kizuna-messages-inbox {
+            max-width: none;
           }
 
-          @keyframes messagesSheetEnter {
-            from {
-              opacity: 0.7;
-              transform: translateY(24px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
+          .messages-compose-overlay,
+          .messages-modal-overlay {
+            align-items: flex-end;
+            padding: 0;
           }
 
-          @media (prefers-reduced-motion: reduce) {
-            .messages-content-enter,
-            .kizuna-messages-page .messages-group-modal {
-              animation: none;
-            }
+          .messages-compose-panel {
+            width: 100%;
+            max-width: none;
+            max-height: 88dvh;
+            padding-bottom: calc(18px + env(safe-area-inset-bottom));
+            border-radius: 25px 25px 0 0;
+            border-bottom: 0;
+            animation: messagesSheetEnter 220ms ease-out both;
           }
-        `}
-      </style>
 
-      <div className="kizuna-messages-heading mb-7">
-        <span className="messages-eyebrow text-sm font-semibold uppercase tracking-[0.2em]">
-          Stay Connected
-        </span>
+          .messages-group-modal {
+            width: 100%;
+            max-width: none;
+            max-height: 88dvh;
+            padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+            border-radius: 25px 25px 0 0;
+            border-bottom: 0;
+            animation: messagesSheetEnter 220ms ease-out both;
+          }
 
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
-          Messages
-        </h1>
+          .messages-modal-actions {
+            position: sticky;
+            bottom: 0;
+            padding-top: 12px;
+            background: var(--bg-card);
+          }
 
-        <p
-          className="mt-2 text-sm md:text-base"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Connect and chat with people on Kizuna.
-        </p>
-      </div>
+          .messages-modal-actions button {
+            min-height: 44px;
+          }
+        }
+
+        @keyframes messagesSheetEnter {
+          from {
+            opacity: 0.7;
+            transform: translateY(22px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .messages-compose-panel,
+          .messages-group-modal {
+            animation: none !important;
+          }
+
+          .kizuna-messages-page * {
+            transition: none !important;
+          }
+        }
+      `}</style>
 
       <div
-        className="kizuna-messages-shell h-[650px] overflow-hidden rounded-2xl border shadow-xl"
-        style={{
-          backgroundColor: "var(--bg-card)",
-          borderColor: "var(--border)",
-        }}
+        className={`kizuna-messages-shell ${
+          selectedConversation ? "" : "messages-content-enter"
+        }`}
       >
-        {!selectedConversation ? (
-          <div className="mx-auto flex h-full max-w-2xl flex-col">
-            <div
-              className="kizuna-messages-inbox-header border-b p-5"
-              style={{ borderColor: "var(--border)" }}
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">New Message</h2>
-
-                <button
-                  type="button"
-                  onClick={() => setShowCreateGroup(true)}
-                  className="messages-create-group-button rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
-                >
-                  + Create Group
-                </button>
-              </div>
-
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search people by name or username..."
-                className="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-pink-500"
-                style={{
-                  backgroundColor: "var(--bg-secondary)",
-                  borderColor: "var(--border)",
-                  color: "var(--text-primary)",
-                }}
-              />
-
-              {search.trim() && (
-                <div className="mt-3 max-h-52 space-y-1 overflow-y-auto">
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
-                      <button
-                        key={user.username}
-                        type="button"
-                        onClick={() => handleSelectUser(user)}
-                        className="messages-user-result flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
-                      >
-                        {user.profileImage ? (
-                          <img
-                            src={user.profileImage}
-                            alt={user.fullName}
-                            className="h-10 w-10 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="messages-user-avatar flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
-                            {user.fullName.charAt(0).toUpperCase()}
-                          </div>
-                        )}
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {user.fullName}
-                          </p>
-
-                          <p
-                            className="text-xs"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            @{user.username}
-                          </p>
-                        </div>
-                      </button>
-                    ))
-                  ) : (
-                    <p
-                      className="p-3 text-center text-sm"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      No users found.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {isLoading ? (
-                <MessagesSkeleton />
-              ) : (
-                <div className="messages-content-enter">
-                  <ChatList
-                    conversations={userConversations}
-                    currentUsername={currentUsername}
-                    selectedConversationId={null}
-                    unreadCounts={unreadCounts}
-                    onSelectConversation={setSelectedConversation}
-                    onDeleteConversation={handleDeleteConversation}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
+        {selectedConversation ? (
           <div className="h-full">
             <ChatWindow
               messages={messages}
@@ -820,12 +795,163 @@ function Messages() {
               onBack={() => setSelectedConversation(null)}
             />
           </div>
+        ) : (
+          <div className="kizuna-messages-inbox flex h-full min-h-0 flex-col">
+            {isLoading ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <MessagesSkeleton />
+              </div>
+            ) : (
+              <ChatList
+                conversations={userConversations}
+                currentUsername={currentUsername}
+                selectedConversationId={null}
+                unreadCounts={unreadCounts}
+                onSelectConversation={setSelectedConversation}
+                onDeleteConversation={handleDeleteConversation}
+                onCompose={() => setShowCompose(true)}
+              />
+            )}
+          </div>
         )}
       </div>
 
+      {showCompose && (
+        <div
+          className="messages-compose-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeCompose();
+            }
+          }}
+        >
+          <div
+            className="messages-compose-panel p-5 md:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="messages-compose-title"
+          >
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div>
+                <h2
+                  id="messages-compose-title"
+                  className="text-xl font-bold"
+                >
+                  New Message
+                </h2>
+                <p
+                  className="mt-1 text-sm"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Find someone to start a conversation.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeCompose}
+                aria-label="Close new message"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-white/5"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                ×
+              </button>
+            </div>
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by name or username..."
+              className="messages-compose-input"
+              autoFocus
+            />
+
+            <div className="mt-4 max-h-72 space-y-1 overflow-y-auto">
+              {search.trim() ? (
+                filteredUsers.length > 0 ? (
+                  filteredUsers.map((user) => (
+                    <button
+                      key={user.username}
+                      type="button"
+                      onClick={() => handleSelectUser(user)}
+                      className="messages-compose-user"
+                    >
+                      <div className="messages-compose-avatar">
+                        {user.profileImage ? (
+                          <img src={user.profileImage} alt="" />
+                        ) : (
+                          user.fullName.charAt(0).toUpperCase()
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {user.fullName}
+                        </p>
+                        <p
+                          className="mt-0.5 truncate text-xs"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          @{user.username}
+                        </p>
+                      </div>
+
+                      <span
+                        className="text-sm"
+                        style={{ color: "#a879ff" }}
+                      >
+                        →
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <p
+                    className="p-6 text-center text-sm"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    No users found.
+                  </p>
+                )
+              ) : (
+                <p
+                  className="p-6 text-center text-sm"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Search for a person by their name or username.
+                </p>
+              )}
+            </div>
+
+            <div
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <p
+                className="text-xs"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Want to chat with multiple people?
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  closeCompose();
+                  setShowCreateGroup(true);
+                }}
+                className="messages-primary-button"
+              >
+                + Create Group
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showCreateGroup && (
         <div
-          className="messages-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="messages-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               resetGroupForm();
@@ -833,16 +959,19 @@ function Messages() {
           }}
         >
           <div
-            className="messages-group-modal max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
-            style={{
-              backgroundColor: "var(--bg-card)",
-              borderColor: "var(--border)",
-              color: "var(--text-primary)",
-            }}
+            className="messages-group-modal max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="messages-group-title"
           >
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold">Create a Group</h2>
+                <h2
+                  id="messages-group-title"
+                  className="text-xl font-bold"
+                >
+                  Create a Group
+                </h2>
 
                 <p
                   className="mt-1 text-sm"
@@ -855,7 +984,7 @@ function Messages() {
               <button
                 type="button"
                 onClick={resetGroupForm}
-                className="rounded-lg px-3 py-2 text-xl transition hover:bg-pink-500/10"
+                className="rounded-lg px-3 py-2 text-xl transition hover:bg-white/5"
                 aria-label="Close group creation"
               >
                 ×
@@ -872,12 +1001,7 @@ function Messages() {
               onChange={(event) => setGroupName(event.target.value)}
               placeholder="Enter a group name"
               maxLength={50}
-              className="mb-5 w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-pink-500"
-              style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderColor: "var(--border)",
-                color: "var(--text-primary)",
-              }}
+              className="messages-group-input mb-5"
             />
 
             <label className="mb-2 block text-sm font-medium">
@@ -898,16 +1022,13 @@ function Messages() {
               placeholder="What's this group about?"
               maxLength={200}
               rows={3}
-              className="mb-5 w-full resize-none rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-pink-500"
-              style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderColor: "var(--border)",
-                color: "var(--text-primary)",
-              }}
+              className="messages-group-input mb-5 resize-none"
             />
 
             <div className="mb-3 flex items-center justify-between">
-              <label className="text-sm font-medium">Add Members</label>
+              <label className="text-sm font-medium">
+                Add Members
+              </label>
 
               <span
                 className="text-xs"
@@ -918,18 +1039,13 @@ function Messages() {
             </div>
 
             <input
-              type="text"
+              type="search"
               value={memberSearch}
               onChange={(event) =>
                 setMemberSearch(event.target.value)
               }
               placeholder="Search people..."
-              className="mb-3 w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-pink-500"
-              style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderColor: "var(--border)",
-                color: "var(--text-primary)",
-              }}
+              className="messages-group-input mb-3"
             />
 
             <div
@@ -951,7 +1067,7 @@ function Messages() {
                       onClick={() =>
                         toggleGroupMember(user.username)
                       }
-                      className="messages-user-result flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-pink-500/10"
+                      className="messages-user-result flex w-full items-center gap-3 rounded-xl p-3 text-left"
                     >
                       {user.profileImage ? (
                         <img
@@ -960,7 +1076,7 @@ function Messages() {
                           className="h-10 w-10 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="messages-user-avatar flex h-10 w-10 items-center justify-center rounded-full bg-pink-600 font-semibold text-white">
+                        <div className="messages-user-avatar flex h-10 w-10 items-center justify-center rounded-full font-semibold">
                           {user.fullName.charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -979,14 +1095,14 @@ function Messages() {
                       </div>
 
                       <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs ${
-                          isSelected
-                            ? "border-pink-600 bg-pink-600 text-white"
-                            : ""
-                        }`}
+                        className="flex h-5 w-5 items-center justify-center rounded-md border text-xs"
                         style={
                           isSelected
-                            ? undefined
+                            ? {
+                                borderColor: "#873cff",
+                                backgroundColor: "#873cff",
+                                color: "#fff",
+                              }
                             : { borderColor: "var(--border)" }
                         }
                       >
@@ -1012,7 +1128,7 @@ function Messages() {
                     key={username}
                     type="button"
                     onClick={() => toggleGroupMember(username)}
-                    className="messages-selected-member rounded-full bg-pink-500/10 px-3 py-1.5 text-xs font-medium text-pink-500 transition hover:bg-pink-500/20"
+                    className="messages-selected-member rounded-full px-3 py-1.5 text-xs font-medium"
                   >
                     @{username} ×
                   </button>
@@ -1024,8 +1140,7 @@ function Messages() {
               <button
                 type="button"
                 onClick={resetGroupForm}
-                className="rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:bg-pink-500/10"
-                style={{ borderColor: "var(--border)" }}
+                className="messages-secondary-button"
               >
                 Cancel
               </button>
@@ -1036,7 +1151,7 @@ function Messages() {
                 disabled={
                   !groupName.trim() || selectedMembers.length === 0
                 }
-                className="rounded-xl bg-pink-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="messages-primary-button"
               >
                 Create Group
               </button>

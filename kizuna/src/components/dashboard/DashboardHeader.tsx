@@ -1,4 +1,3 @@
-
 import {
   useEffect,
   useRef,
@@ -6,6 +5,7 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { getUnreadNotificationCount } from "../../services/notificationService";
 
 type LoggedInUser = {
   username?: string;
@@ -179,7 +179,7 @@ function HeaderIcon({ name }: { name: HeaderIconName }) {
 
 function getCurrentUser(): LoggedInUser {
   try {
-    return JSON.parse(sessionStorage.getItem("kizunaUser") || "{}");
+    return JSON.parse(sessionStorage.getItem("kizunaUser") || "{}") as LoggedInUser;
   } catch {
     return {};
   }
@@ -199,6 +199,19 @@ function getInitialTheme(): ThemePreference {
   return "system";
 }
 
+function NotificationBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+
+  return (
+    <span
+      className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[var(--bg-primary)] bg-red-500 px-1 text-[9px] font-bold leading-none text-white"
+      aria-hidden="true"
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
 function DashboardHeader() {
   const navigate = useNavigate();
 
@@ -213,11 +226,21 @@ function DashboardHeader() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
     const syncUser = () => {
-      setUser(getCurrentUser());
+      const currentUser = getCurrentUser();
+      setUser(currentUser);
+
+      const username = currentUser.username?.trim().toLowerCase() || "";
+
+      setUnreadNotifications(
+        username ? getUnreadNotificationCount(username) : 0
+      );
     };
+
+    syncUser();
 
     window.addEventListener("kizunaAuthChanged", syncUser);
     window.addEventListener("kizunaProfileUpdated", syncUser);
@@ -227,6 +250,39 @@ function DashboardHeader() {
       window.removeEventListener("kizunaAuthChanged", syncUser);
       window.removeEventListener("kizunaProfileUpdated", syncUser);
       window.removeEventListener("storage", syncUser);
+    };
+  }, []);
+
+  useEffect(() => {
+    const updateUnreadCount = () => {
+      const currentUsername =
+        getCurrentUser().username?.trim().toLowerCase() || "";
+
+      setUnreadNotifications(
+        currentUsername
+          ? getUnreadNotificationCount(currentUsername)
+          : 0
+      );
+    };
+
+    updateUnreadCount();
+
+    window.addEventListener(
+      "kizunaNotificationsUpdated",
+      updateUnreadCount
+    );
+
+    window.addEventListener("storage", updateUnreadCount);
+    window.addEventListener("kizunaAuthChanged", updateUnreadCount);
+
+    return () => {
+      window.removeEventListener(
+        "kizunaNotificationsUpdated",
+        updateUnreadCount
+      );
+
+      window.removeEventListener("storage", updateUnreadCount);
+      window.removeEventListener("kizunaAuthChanged", updateUnreadCount);
     };
   }, []);
 
@@ -336,6 +392,8 @@ function DashboardHeader() {
 
     window.dispatchEvent(new Event("kizunaAuthChanged"));
 
+    setUser({});
+    setUnreadNotifications(0);
     setShowProfileMenu(false);
     setShowMobileMenu(false);
     navigate("/login");
@@ -346,18 +404,10 @@ function DashboardHeader() {
   const themeIcon: HeaderIconName =
     theme === "light" ? "sun" : theme === "dark" ? "moon" : "monitor";
 
-  const mobileNavigation: {
-    label: string;
-    path: string;
-    icon: HeaderIconName;
-  }[] = [
-    { label: "Home", path: "/", icon: "home" },
-    { label: "Discover", path: "/discover", icon: "compass" },
-    { label: "Communities", path: "/communities", icon: "users" },
-    { label: "Watch Party", path: "/watch", icon: "play" },
-    { label: "Messages", path: "/messages", icon: "message" },
-    { label: "Notifications", path: "/notifications", icon: "bell" },
-  ];
+  const notificationLabel =
+    unreadNotifications > 0
+      ? `Notifications, ${unreadNotifications} unread`
+      : "Notifications";
 
   return (
     <header
@@ -380,14 +430,21 @@ function DashboardHeader() {
           aria-label="Kizuna Home"
         >
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-lg transition duration-300 group-hover:scale-105"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-lg font-extrabold shadow-lg transition duration-300 group-hover:scale-105"
             style={{
-              background: "var(--accent)",
-              boxShadow:
-                "0 5px 18px color-mix(in srgb, var(--accent) 30%, transparent)",
+              background: "#35D8F2",
+              color: "#07131D",
+              boxShadow: "0 5px 18px rgba(53,216,242,0.2)",
             }}
           >
             K
+          </span>
+
+          <span
+            className="text-[17px] font-bold tracking-tight"
+            style={{ color: "#35D8F2" }}
+          >
+            Kizuna
           </span>
         </Link>
 
@@ -427,7 +484,7 @@ function DashboardHeader() {
           title="Search Kizuna"
           aria-label="Search Kizuna"
           className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition hover:bg-[var(--bg-hover)] sm:hidden"
-          style={{ color: "var(--text-secondary)" }}
+          style={{ color: "#35D8F2" }}
         >
           <HeaderIcon name="search" />
         </button>
@@ -462,12 +519,13 @@ function DashboardHeader() {
         {/* Desktop Notifications */}
         <Link
           to="/notifications"
-          title="Notifications"
-          aria-label="Notifications"
-          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl transition duration-200 hover:bg-[var(--bg-hover)] md:flex"
+          title={notificationLabel}
+          aria-label={notificationLabel}
+          className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl transition duration-200 hover:bg-[var(--bg-hover)] md:flex"
           style={{ color: "var(--text-secondary)" }}
         >
           <HeaderIcon name="bell" />
+          <NotificationBadge count={unreadNotifications} />
         </Link>
 
         {/* Desktop Theme selector */}
@@ -648,19 +706,19 @@ function DashboardHeader() {
           )}
         </div>
 
-        {/* Mobile navigation menu - no Settings here */}
+        {/* Mobile profile and settings menu */}
         <div className="relative shrink-0 md:hidden">
           <button
             type="button"
             onClick={() => setShowMobileMenu((current) => !current)}
-            aria-label="Open navigation menu"
+            aria-label="Open profile and settings menu"
             aria-expanded={showMobileMenu}
-            aria-controls="mobile-header-navigation"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border transition hover:bg-[var(--bg-hover)]"
+            aria-controls="mobile-profile-menu"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border transition active:scale-95"
             style={{
-              color: "var(--text-primary)",
-              borderColor: "var(--border)",
-              background: "var(--bg-secondary)",
+              color: "#35D8F2",
+              borderColor: "rgba(53,216,242,0.24)",
+              background: "rgba(53,216,242,0.08)",
             }}
           >
             <HeaderIcon name="menu" />
@@ -668,46 +726,134 @@ function DashboardHeader() {
 
           {showMobileMenu && (
             <nav
-              id="mobile-header-navigation"
-              aria-label="Mobile navigation"
-              className="absolute right-0 top-12 z-50 w-60 max-w-[calc(100vw-24px)] rounded-2xl border p-2 shadow-2xl"
+              id="mobile-profile-menu"
+              aria-label="Profile and settings"
+              className="absolute right-0 top-12 z-50 w-64 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border p-2 shadow-2xl"
               style={{
-                background: "var(--bg-card)",
-                borderColor: "var(--border)",
+                background: "#101A29",
+                borderColor: "rgba(53,216,242,0.18)",
+                boxShadow: "0 18px 50px rgba(0,0,0,0.4)",
               }}
             >
+              {/* Account information */}
               <div
-                className="border-b px-3 py-3"
-                style={{ borderColor: "var(--border)" }}
+                className="mb-2 flex items-center gap-3 rounded-xl p-3"
+                style={{
+                  background: "rgba(53,216,242,0.07)",
+                }}
               >
-                <p
-                  className="text-sm font-semibold"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  Navigation
-                </p>
-                <p
-                  className="mt-0.5 text-xs"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Explore Kizuna
-                </p>
+                {user.profileImage ? (
+                  <img
+                    src={user.profileImage}
+                    alt=""
+                    className="h-11 w-11 shrink-0 rounded-full border object-cover"
+                    style={{ borderColor: "rgba(53,216,242,0.35)" }}
+                  />
+                ) : (
+                  <span
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-bold"
+                    style={{
+                      background: "rgba(53,216,242,0.15)",
+                      color: "#35D8F2",
+                    }}
+                  >
+                    {(displayName.charAt(0) || "K").toUpperCase()}
+                  </span>
+                )}
+
+                <div className="min-w-0">
+                  <p
+                    className="truncate text-sm font-semibold"
+                    style={{ color: "#F1F7FC" }}
+                  >
+                    {displayName}
+                  </p>
+
+                  <p
+                    className="mt-0.5 truncate text-xs"
+                    style={{ color: "#91A5B8" }}
+                  >
+                    {user.username ? `@${user.username}` : "Your Kizuna account"}
+                  </p>
+                </div>
               </div>
 
-              {mobileNavigation.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setShowMobileMenu(false)}
-                  className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-[var(--bg-hover)]"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  <span style={{ color: "var(--text-secondary)" }}>
-                    <HeaderIcon name={item.icon} />
+              {/* Profile */}
+              <Link
+                to="/profile"
+                onClick={() => setShowMobileMenu(false)}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+                style={{ color: "#E5EEF7" }}
+              >
+                <span style={{ color: "#35D8F2" }}>
+                  <HeaderIcon name="user" />
+                </span>
+                My Profile
+              </Link>
+
+              <Link
+                to="/edit-profile"
+                onClick={() => setShowMobileMenu(false)}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+                style={{ color: "#E5EEF7" }}
+              >
+                <span style={{ color: "#91A5B8" }}>
+                  <HeaderIcon name="edit" />
+                </span>
+                Edit Profile
+              </Link>
+
+              <Link
+                to="/settings"
+                onClick={() => setShowMobileMenu(false)}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+                style={{ color: "#E5EEF7" }}
+              >
+                <span style={{ color: "#35D8F2" }}>
+                  <HeaderIcon name="settings" />
+                </span>
+                Settings
+              </Link>
+
+              <Link
+                to="/notifications"
+                onClick={() => setShowMobileMenu(false)}
+                aria-label={notificationLabel}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+                style={{ color: "#E5EEF7" }}
+              >
+                <span className="relative" style={{ color: "#91A5B8" }}>
+                  <HeaderIcon name="bell" />
+                  {unreadNotifications > 0 && (
+                    <span
+                      className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white"
+                      aria-hidden="true"
+                    >
+                      {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                    </span>
+                  )}
+                </span>
+                Notifications
+                {unreadNotifications > 0 && (
+                  <span className="ml-auto text-xs font-semibold text-red-400">
+                    {unreadNotifications} new
                   </span>
-                  {item.label}
-                </Link>
-              ))}
+                )}
+              </Link>
+
+              <div
+                className="my-2 border-t"
+                style={{ borderColor: "rgba(255,255,255,0.09)" }}
+              />
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
+              >
+                <HeaderIcon name="logout" />
+                Logout
+              </button>
             </nav>
           )}
         </div>

@@ -63,28 +63,53 @@ function loadYouTubeAPI(): Promise<void> {
     return youtubeApiPromise;
   }
 
-  youtubeApiPromise = new Promise((resolve, reject) => {
-    const existingScript = document.querySelector(
-      'script[src="https://www.youtube.com/iframe_api"]'
+  youtubeApiPromise = new Promise<void>((resolve, reject) => {
+    const scriptUrl = "https://www.youtube.com/iframe_api";
+
+    let settled = false;
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${scriptUrl}"]`
     );
 
     const previousCallback = window.onYouTubeIframeAPIReady;
 
-    window.onYouTubeIframeAPIReady = () => {
-      previousCallback?.();
-      resolve();
+    const cleanup = () => {
+      if (existingScript) {
+        existingScript.removeEventListener("error", handleError);
+      }
     };
 
-    if (!existingScript) {
+    const handleError = () => {
+      if (settled) return;
+
+      settled = true;
+      cleanup();
+      youtubeApiPromise = null;
+
+      reject(new Error("Unable to load YouTube Player API."));
+    };
+
+    window.onYouTubeIframeAPIReady = () => {
+      try {
+        previousCallback?.();
+      } finally {
+        if (!settled) {
+          settled = true;
+          cleanup();
+          resolve();
+        }
+      }
+    };
+
+    if (existingScript) {
+      existingScript.addEventListener("error", handleError);
+    } else {
       const script = document.createElement("script");
 
-      script.src = "https://www.youtube.com/iframe_api";
+      script.src = scriptUrl;
       script.async = true;
-
-      script.onerror = () => {
-        youtubeApiPromise = null;
-        reject(new Error("Unable to load YouTube Player API."));
-      };
+      script.onerror = handleError;
 
       document.head.appendChild(script);
     }
@@ -112,6 +137,10 @@ function YouTubeSyncPlayer({
   const playerRef = useRef<YT.Player | null>(null);
 
   const isApplyingRemotePlayback = useRef(false);
+  const remotePlaybackTimeoutRef = useRef<number | undefined>(
+    undefined
+  );
+
   const lastSaveAt = useRef(0);
 
   const onVideoEndedRef = useRef(onVideoEnded);
@@ -125,6 +154,10 @@ function YouTubeSyncPlayer({
     }
 
     isApplyingRemotePlayback.current = true;
+
+    if (remotePlaybackTimeoutRef.current !== undefined) {
+      window.clearTimeout(remotePlaybackTimeoutRef.current);
+    }
 
     const currentTime = player.getCurrentTime();
 
@@ -146,9 +179,10 @@ function YouTubeSyncPlayer({
       player.pauseVideo();
     }
 
-    window.setTimeout(() => {
+    remotePlaybackTimeoutRef.current = window.setTimeout(() => {
       isApplyingRemotePlayback.current = false;
-    }, 500);
+      remotePlaybackTimeoutRef.current = undefined;
+    }, 650);
   }
 
   function updatePlaybackState(isPlaying: boolean) {
@@ -184,25 +218,47 @@ function YouTubeSyncPlayer({
             enablejsapi: 1,
             playsinline: 1,
             autoplay: autoPlay ? 1 : 0,
+            rel: 0,
           },
           events: {
             onReady: (event) => {
               if (cancelled) {
+                event.target.destroy();
                 return;
               }
 
               playerRef.current = event.target;
 
               if (autoPlay) {
-                // Browsers are more likely to permit muted autoplay.
-                // Do not restore the previous video's paused state here.
+                // Muted autoplay is more likely to be permitted.
                 event.target.mute();
                 event.target.playVideo();
               } else {
-                // Restore the saved party playback state only for
-                // normal video loading, not automatic transitions.
+                // Restore saved playback state for normal video loading.
                 applyPlaybackState(getPlaybackState(partyId));
               }
+
+              syncInterval = window.setInterval(() => {
+                const currentPlayer = playerRef.current;
+
+                if (
+                  !currentPlayer ||
+                  currentPlayer.getPlayerState() !==
+                    window.YT?.PlayerState.PLAYING ||
+                  isApplyingRemotePlayback.current
+                ) {
+                  return;
+                }
+
+                const now = Date.now();
+
+                if (now - lastSaveAt.current < 1000) {
+                  return;
+                }
+
+                lastSaveAt.current = now;
+                updatePlaybackState(true);
+              }, 500);
             },
 
             onStateChange: (event) => {
@@ -237,33 +293,13 @@ function YouTubeSyncPlayer({
         });
 
         playerRef.current = player;
-
-        syncInterval = window.setInterval(() => {
-          const currentPlayer = playerRef.current;
-
-          if (
-            !currentPlayer ||
-            currentPlayer.getPlayerState() !==
-              window.YT?.PlayerState.PLAYING ||
-            isApplyingRemotePlayback.current
-          ) {
-            return;
-          }
-
-          const now = Date.now();
-
-          if (now - lastSaveAt.current < 1000) {
-            return;
-          }
-
-          lastSaveAt.current = now;
-          updatePlaybackState(true);
-        }, 500);
       } catch (error) {
-        console.error(
-          "YouTube player initialization failed:",
-          error
-        );
+        if (!cancelled) {
+          console.error(
+            "YouTube player initialization failed:",
+            error
+          );
+        }
       }
     }
 
@@ -275,6 +311,13 @@ function YouTubeSyncPlayer({
       if (syncInterval !== undefined) {
         window.clearInterval(syncInterval);
       }
+
+      if (remotePlaybackTimeoutRef.current !== undefined) {
+        window.clearTimeout(remotePlaybackTimeoutRef.current);
+        remotePlaybackTimeoutRef.current = undefined;
+      }
+
+      isApplyingRemotePlayback.current = false;
 
       playerRef.current?.destroy();
       playerRef.current = null;
@@ -300,11 +343,52 @@ function YouTubeSyncPlayer({
   }, [partyId]);
 
   return (
-    <div className="aspect-video bg-black">
+    <div className="kizuna-youtube-player">
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className="kizuna-youtube-player-frame"
       />
+
+      <style>{`
+        .kizuna-youtube-player {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          overflow: hidden;
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          background: #000;
+          box-shadow: 0 12px 35px rgba(0,0,0,0.18);
+        }
+
+        .kizuna-youtube-player-frame {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          background: #000;
+        }
+
+        .kizuna-youtube-player-frame iframe {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border: 0;
+        }
+
+        @media (max-width: 640px) {
+          .kizuna-youtube-player {
+            border-radius: 12px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kizuna-youtube-player {
+            scroll-behavior: auto;
+          }
+        }
+      `}</style>
     </div>
   );
 }

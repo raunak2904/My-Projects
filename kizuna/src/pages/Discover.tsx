@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +11,8 @@ import {
   getFollowerCount,
 } from "../services/followService";
 import { createNotification } from "../services/notificationService";
+import { getPosts } from "../services/postService";
+import type { Post } from "../types/post";
 
 type TabIndicator = {
   left: number;
@@ -19,6 +20,22 @@ type TabIndicator = {
 };
 
 type LoggedInUser = UserProfile;
+
+type TrendingTopic = {
+  name: string;
+  count: number;
+};
+
+type Community = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  createdBy: string;
+  members: string[];
+  createdAt: string;
+  logo?: string;
+};
 
 function getLoggedInUser(): LoggedInUser | null {
   try {
@@ -33,6 +50,72 @@ function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
 
+function normalizeHashtag(hashtag: string): string {
+  return hashtag.trim().replace(/^#+/, "").toLowerCase();
+}
+
+function getTopicIcon(topic: string): string {
+  const value = topic.toLowerCase();
+
+  if (/game|gaming|gamer|playstation|xbox|minecraft/.test(value)) return "🎮";
+  if (/movie|film|cinema|series|anime|netflix/.test(value)) return "🎬";
+  if (/tech|technology|coding|programming|developer|ai/.test(value)) return "💻";
+  if (/music|song|singing|artist/.test(value)) return "🎵";
+  if (/sport|cricket|football|soccer|basketball/.test(value)) return "⚽";
+  if (/travel|nature|photography/.test(value)) return "🌍";
+  if (/food|cooking|recipe/.test(value)) return "🍜";
+  if (/art|design|drawing/.test(value)) return "🎨";
+
+  return "🔥";
+}
+
+function getCategoryIcon(category: string): string {
+  const value = category.toLowerCase();
+
+  if (value.includes("gaming")) return "🎮";
+  if (value.includes("movie") || value.includes("entertainment")) return "🎬";
+  if (value.includes("technology") || value.includes("tech")) return "💻";
+  if (value.includes("music")) return "🎵";
+  if (value.includes("sport")) return "⚽";
+  if (value.includes("lifestyle")) return "🌿";
+
+  return "🌍";
+}
+
+function isCommunity(value: unknown): value is Community {
+  if (!value || typeof value !== "object") return false;
+
+  const community = value as Record<string, unknown>;
+
+  return (
+    typeof community.id === "string" &&
+    typeof community.name === "string" &&
+    typeof community.description === "string" &&
+    typeof community.category === "string" &&
+    typeof community.createdBy === "string" &&
+    Array.isArray(community.members) &&
+    community.members.every((member) => typeof member === "string") &&
+    typeof community.createdAt === "string" &&
+    (community.logo === undefined || typeof community.logo === "string")
+  );
+}
+
+function getStoredCommunities(): Community[] {
+  try {
+    const saved = localStorage.getItem("kizunaCommunities");
+
+    if (!saved) return [];
+
+    const parsed: unknown = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(isCommunity);
+  } catch {
+    return [];
+  }
+}
+
 function Discover() {
   const [activeTab, setActiveTab] = useState("For You");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -42,6 +125,9 @@ function Discover() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [followingUsernames, setFollowingUsernames] = useState<string[]>([]);
   const [, setFollowVersion] = useState(0);
+
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -89,6 +175,18 @@ function Discover() {
     setFollowVersion((previous) => previous + 1);
   }
 
+  function loadPosts() {
+    setPosts(getPosts());
+  }
+
+  function loadCommunities() {
+    setCommunities(
+      getStoredCommunities().sort(
+        (a, b) => b.members.length - a.members.length
+      )
+    );
+  }
+
   useEffect(() => {
     loadPeople();
 
@@ -102,6 +200,37 @@ function Discover() {
       window.removeEventListener("kizunaFollowsUpdated", handleFollowUpdate);
     };
   }, [currentUser?.username]);
+
+  useEffect(() => {
+    loadPosts();
+
+    const handlePostsUpdate = () => loadPosts();
+
+    window.addEventListener("storage", handlePostsUpdate);
+    window.addEventListener("kizunaPostsUpdated", handlePostsUpdate);
+
+    return () => {
+      window.removeEventListener("storage", handlePostsUpdate);
+      window.removeEventListener("kizunaPostsUpdated", handlePostsUpdate);
+    };
+  }, []);
+
+  useEffect(() => {
+    loadCommunities();
+
+    const handleCommunitiesUpdate = () => loadCommunities();
+
+    window.addEventListener("storage", handleCommunitiesUpdate);
+    window.addEventListener("kizunaCommunitiesUpdated", handleCommunitiesUpdate);
+
+    return () => {
+      window.removeEventListener("storage", handleCommunitiesUpdate);
+      window.removeEventListener(
+        "kizunaCommunitiesUpdated",
+        handleCommunitiesUpdate
+      );
+    };
+  }, []);
 
   useEffect(() => {
     const updateIndicator = () => {
@@ -209,6 +338,44 @@ function Discover() {
     );
   });
 
+  const trendingTopics: TrendingTopic[] = (() => {
+    const topicCounts = new Map<string, number>();
+
+    posts.forEach((post) => {
+      const uniquePostHashtags = new Set(
+        (post.hashtags || [])
+          .map(normalizeHashtag)
+          .filter(Boolean)
+      );
+
+      uniquePostHashtags.forEach((hashtag) => {
+        topicCounts.set(
+          hashtag,
+          (topicCounts.get(hashtag) || 0) + 1
+        );
+      });
+    });
+
+    return Array.from(topicCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12);
+  })();
+
+  const filteredCommunities = communities.filter((community) => {
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) return true;
+
+    return (
+      community.name.toLowerCase().includes(query) ||
+      community.description.toLowerCase().includes(query) ||
+      community.category.toLowerCase().includes(query)
+    );
+  });
+
+  const popularCommunities = filteredCommunities.slice(0, 5);
+
   const cardStyle = {
     background: "var(--bg-card)",
     borderColor: "var(--border)",
@@ -222,8 +389,85 @@ function Discover() {
     color: "var(--text-secondary)",
   };
 
-  const cardClass =
-    "discover-card rounded-2xl border p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg";
+  const renderPopularCommunities = (showHeading = true) => (
+    <section className="discover-popular-communities">
+      {showHeading && (
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2
+              className="discover-section-title text-xl font-bold"
+              style={headingStyle}
+            >
+              Popular Communities
+            </h2>
+            <p className="mt-1 text-xs" style={descriptionStyle}>
+              Find people who share your interests
+            </p>
+          </div>
+
+          <Link
+            to="/communities"
+            className="shrink-0 text-xs font-semibold"
+            style={{ color: "#35D8F2" }}
+          >
+            See all →
+          </Link>
+        </div>
+      )}
+
+      {popularCommunities.length > 0 ? (
+        <div className="discover-community-list">
+          {popularCommunities.map((community) => (
+            <Link
+              to="/communities"
+              key={community.id}
+              className="discover-community-row"
+            >
+              <div className="discover-community-logo">
+                {community.logo ? (
+                  <img
+                    src={community.logo}
+                    alt={`${community.name} logo`}
+                    loading="lazy"
+                  />
+                ) : (
+                  <span>{getCategoryIcon(community.category)}</span>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="discover-community-name">
+                  {community.name}
+                </h3>
+                <p className="discover-community-meta">
+                  {community.members.length.toLocaleString()}{" "}
+                  {community.members.length === 1 ? "member" : "members"}
+                </p>
+              </div>
+
+              <span className="discover-community-arrow" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="discover-communities-empty">
+          <span className="text-2xl">🌍</span>
+          <p>
+            {searchQuery.trim()
+              ? "No matching communities found."
+              : "Popular communities will appear here when people create and join them."}
+          </p>
+          <Link to="/communities">Explore Communities →</Link>
+        </div>
+      )}
+
+      <Link to="/communities" className="discover-community-browse">
+        Browse all communities <span>→</span>
+      </Link>
+    </section>
+  );
 
   return (
     <main
@@ -234,48 +478,6 @@ function Discover() {
       }}
     >
       <style>{`
-        .discover-page .discover-feature-icon {
-          display: flex;
-          width: 56px;
-          height: 56px;
-          align-items: center;
-          justify-content: center;
-          border-radius: 17px;
-          font-size: 27px;
-          background: rgba(120,170,163,0.12);
-          border: 1px solid rgba(120,170,163,0.18);
-        }
-
-        .discover-page .discover-feature-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          font-weight: 600;
-          transition: gap 180ms ease, opacity 180ms ease;
-        }
-
-        .discover-page .discover-feature-link:hover {
-          gap: 11px;
-          opacity: 0.8;
-        }
-
-        .discover-page .discover-feature-card {
-          position: relative;
-          overflow: hidden;
-        }
-
-        .discover-page .discover-feature-card::after {
-          content: "";
-          position: absolute;
-          right: -42px;
-          top: -42px;
-          width: 120px;
-          height: 120px;
-          border-radius: 50%;
-          background: rgba(120,170,163,0.045);
-          pointer-events: none;
-        }
-
         .discover-page .discover-user-card {
           min-width: 0;
         }
@@ -285,65 +487,119 @@ function Discover() {
           border-color: var(--border);
         }
 
+        .discover-page .discover-trending-mobile {
+          display: none;
+        }
+
+        /* Trending topics: clean text-only layout */
+        .discover-page .discover-topic-panel {
+          padding: 0;
+          background: transparent;
+          border: 0;
+          box-shadow: none;
+        }
+
+        .discover-page .discover-topic-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 10px 0;
+        }
+
+        .discover-page .discover-topic-name {
+          min-width: 0;
+          overflow-wrap: anywhere;
+          color: var(--text-primary);
+          font-size: 14px;
+          font-weight: 650;
+        }
+
+        .discover-page .discover-topic-count {
+          flex-shrink: 0;
+          color: var(--text-secondary);
+          font-size: 11px;
+        }
+
+        .discover-page .discover-topic-empty {
+          padding: 12px 0;
+          color: var(--text-secondary);
+          font-size: 12px;
+          line-height: 1.7;
+        }
+
+        .discover-page .discover-popular-communities {
+          display: none;
+        }
+
         @media (max-width: 639px) {
           .discover-page {
             padding: 25px 15px 110px !important;
           }
 
           .discover-page .discover-heading {
-            margin-bottom: 24px !important;
+            margin-bottom: 21px !important;
           }
 
-          .discover-page .discover-eyebrow {
-            color: #A3C4B5 !important;
-            font-size: 10px !important;
-            letter-spacing: 0.16em !important;
+          .discover-page .discover-mobile-title {
+            display: block !important;
+            margin: 0 !important;
+            font-size: 34px !important;
+            line-height: 1.15 !important;
+            letter-spacing: -0.045em !important;
+            font-weight: 800 !important;
+            color: #35D8F2 !important;
           }
 
-          .discover-page .discover-title {
-            margin-top: 10px !important;
-            font-size: 32px !important;
-            line-height: 1.12 !important;
-            letter-spacing: -0.04em !important;
-          }
-
-          .discover-page .discover-title span {
-            color: #78AAA3 !important;
-          }
-
-          .discover-page .discover-description {
-            margin-top: 12px !important;
-            font-size: 13px !important;
-            line-height: 1.65 !important;
+          .discover-page .discover-desktop-heading {
+            display: none !important;
           }
 
           .discover-page .discover-search {
+            width: 100% !important;
             margin-bottom: 19px !important;
-            height: 50px !important;
+            height: 54px !important;
           }
 
           .discover-page .discover-search > div {
-            height: 50px !important;
-            border-radius: 16px !important;
+            width: 100% !important;
+            height: 54px !important;
+            border-radius: 18px !important;
+            background: #171B2C !important;
+            border: 1px solid rgba(53,216,242,0.10) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.025) !important;
+          }
+
+          .discover-page .discover-search > div:focus-within {
+            border-color: rgba(53,216,242,0.55) !important;
+            box-shadow: 0 0 0 3px rgba(53,216,242,0.08) !important;
           }
 
           .discover-page .discover-search button:first-child {
-            height: 50px !important;
-            width: 50px !important;
-            color: #A3C4B5 !important;
+            height: 54px !important;
+            width: 54px !important;
+            color: #A7B4C8 !important;
           }
 
           .discover-page .discover-search button:last-child {
-            color: #A3C4B5 !important;
+            color: #35D8F2 !important;
           }
 
           .discover-page .discover-search input {
             font-size: 13px !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+          }
+
+          .discover-page .discover-search input::placeholder {
+            color: #8993A8 !important;
+            opacity: 1 !important;
           }
 
           .discover-page .discover-tabs {
-            margin-bottom: 25px !important;
-            padding-bottom: 5px !important;
+            margin: 0 -15px 27px !important;
+            padding: 0 15px 5px !important;
+            overflow-x: auto !important;
             scrollbar-width: none;
             -ms-overflow-style: none;
           }
@@ -353,62 +609,41 @@ function Discover() {
           }
 
           .discover-page .discover-tabs > div {
-            border-radius: 16px !important;
-            padding: 5px !important;
-            gap: 3px !important;
+            width: max-content;
+            min-width: 100%;
+            border: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            gap: 8px !important;
+            background: transparent !important;
           }
 
           .discover-page .discover-tabs button {
-            padding: 10px 14px !important;
-            font-size: 11px !important;
+            padding: 11px 19px !important;
+            border-radius: 999px !important;
+            font-size: 13px !important;
+            line-height: 1.2 !important;
+            background: #171B2C !important;
+            color: #B5BED0 !important;
+            border: 1px solid rgba(255,255,255,0.035) !important;
           }
 
           .discover-page .discover-tabs button[aria-pressed="true"] {
-            color: #10201F !important;
-            font-weight: 700 !important;
+            color: #06151B !important;
+            background: #35D8F2 !important;
+            border-color: #35D8F2 !important;
+            font-weight: 750 !important;
+            box-shadow: 0 4px 16px rgba(53,216,242,0.19) !important;
           }
 
           .discover-page .discover-tabs > div > div {
-            border-radius: 12px !important;
-            background: #78AAA3 !important;
-            box-shadow: 0 3px 12px rgba(120,170,163,0.18) !important;
+            display: none !important;
           }
 
           .discover-page .discover-section-title {
             font-size: 21px !important;
             line-height: 1.25 !important;
             margin-bottom: 8px !important;
-          }
-
-          .discover-page .discover-card {
-            padding: 20px !important;
-            border-radius: 21px !important;
-          }
-
-          .discover-page .discover-feature-card {
-            min-height: 190px;
-          }
-
-          .discover-page .discover-feature-icon {
-            width: 49px;
-            height: 49px;
-            border-radius: 15px;
-            font-size: 24px;
-          }
-
-          .discover-page .discover-card h2 {
-            font-size: 17px !important;
-            letter-spacing: -0.02em;
-          }
-
-          .discover-page .discover-card p {
-            font-size: 12px !important;
-            line-height: 1.65 !important;
-          }
-
-          .discover-page .discover-feature-link {
-            margin-top: 17px !important;
-            font-size: 12px !important;
           }
 
           .discover-page .discover-user-card {
@@ -419,9 +654,9 @@ function Discover() {
           .discover-page .discover-user-card .discover-avatar {
             height: 56px !important;
             width: 56px !important;
-            border: 2px solid rgba(120,170,163,0.65) !important;
-            background: rgba(120,170,163,0.15) !important;
-            color: #A3C4B5 !important;
+            border: 2px solid rgba(53,216,242,0.55) !important;
+            background: rgba(53,216,242,0.12) !important;
+            color: #35D8F2 !important;
           }
 
           .discover-page .discover-user-card h3 {
@@ -436,8 +671,8 @@ function Discover() {
           }
 
           .discover-page .discover-user-card .discover-follow-button:not(.is-following) {
-            background: #78AAA3 !important;
-            color: #0B1717 !important;
+            background: #35D8F2 !important;
+            color: #06151B !important;
           }
 
           .discover-page .discover-empty {
@@ -455,26 +690,26 @@ function Discover() {
           }
 
           .discover-page .discover-cta {
-            background: #78AAA3 !important;
-            color: #0B1717 !important;
+            background: #35D8F2 !important;
+            color: #06151B !important;
             border-radius: 13px !important;
             font-size: 13px !important;
           }
 
           .discover-page .discover-accent {
-            color: #A3C4B5 !important;
+            color: #35D8F2 !important;
           }
 
           .discover-page .discover-secondary-accent {
-            color: #83B8C2 !important;
+            color: #75E8F8 !important;
           }
 
           .discover-page .discover-accent-bg {
-            background: rgba(120,170,163,0.13) !important;
+            background: rgba(53,216,242,0.13) !important;
           }
 
           .discover-page .discover-accent-border {
-            border-color: rgba(120,170,163,0.32) !important;
+            border-color: rgba(53,216,242,0.32) !important;
           }
 
           .discover-page .discover-section-intro {
@@ -496,8 +731,8 @@ function Discover() {
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            background: rgba(120,170,163,0.13);
-            border: 1px solid rgba(120,170,163,0.2);
+            background: rgba(53,216,242,0.13);
+            border: 1px solid rgba(53,216,242,0.2);
           }
 
           .discover-page .discover-explore-panel h3 {
@@ -516,10 +751,145 @@ function Discover() {
             justify-content: center;
             padding: 0 16px;
             border-radius: 12px;
-            background: #78AAA3;
-            color: #0B1717;
+            background: #35D8F2;
+            color: #06151B;
             font-size: 12px;
             font-weight: 700;
+          }
+
+          .discover-page .discover-trending-mobile {
+            display: block;
+            margin-top: 30px;
+          }
+
+          .discover-page .discover-topic-panel {
+            margin-top: 14px;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+          }
+
+          .discover-page .discover-topic-row {
+            padding: 10px 0;
+          }
+
+          .discover-page .discover-topic-name {
+            font-size: 13px;
+          }
+
+          .discover-page .discover-topic-count {
+            font-size: 10px;
+          }
+
+          .discover-page .discover-popular-communities {
+            display: block;
+            margin-top: 30px;
+          }
+
+          .discover-page .discover-community-list {
+            display: flex;
+            flex-direction: column;
+          }
+
+          .discover-page .discover-community-row {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+            padding: 12px 0;
+            text-decoration: none;
+            transition: opacity 180ms ease;
+          }
+
+          .discover-page .discover-community-row:active {
+            opacity: 0.7;
+          }
+
+          .discover-page .discover-community-logo {
+            display: flex;
+            width: 53px;
+            height: 53px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 17px;
+            background: #172638;
+            color: #35D8F2;
+            font-size: 24px;
+          }
+
+          .discover-page .discover-community-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+
+          .discover-page .discover-community-name {
+            overflow: hidden;
+            color: #F0F5FC;
+            font-size: 14px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .discover-page .discover-community-meta {
+            margin-top: 4px;
+            color: #91A0B5;
+            font-size: 11px;
+          }
+
+          .discover-page .discover-community-arrow {
+            flex-shrink: 0;
+            color: #35D8F2;
+            font-size: 19px;
+          }
+
+          .discover-page .discover-community-browse {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding: 14px 0 2px;
+            color: #35D8F2;
+            font-size: 12px;
+            font-weight: 700;
+          }
+
+          .discover-page .discover-communities-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 18px 0;
+            color: #9BA8BB;
+            font-size: 12px;
+            line-height: 1.7;
+          }
+
+          .discover-page .discover-communities-empty a {
+            color: #35D8F2;
+            font-weight: 700;
+          }
+
+          .discover-page .discover-topic-empty {
+            padding: 12px 0;
+            color: #9BA8BB;
+            font-size: 12px;
+            line-height: 1.7;
+          }
+
+          .discover-page .discover-desktop-trending-empty {
+            display: none;
+          }
+        }
+
+        @media (min-width: 640px) {
+          .discover-mobile-title {
+            display: none !important;
           }
         }
 
@@ -536,33 +906,39 @@ function Discover() {
 
       <div className="mx-auto max-w-7xl">
         <div className="discover-heading mb-10 sm:mb-12">
-          <span
-            className="discover-eyebrow text-sm font-semibold uppercase tracking-wider"
-            style={{ color: "var(--accent-hover)" }}
-          >
-            Explore Kizuna
-          </span>
-
-          <h1
-            className="discover-title mt-4 text-4xl font-bold md:text-5xl"
-            style={headingStyle}
-          >
-            Discover something
-            <span
-              className="block"
-              style={{ color: "var(--accent-hover)" }}
-            >
-              new today.
-            </span>
+          <h1 className="discover-mobile-title" style={{ display: "none" }}>
+            Discover
           </h1>
 
-          <p
-            className="discover-description mt-5 max-w-2xl text-base leading-relaxed sm:text-lg"
-            style={descriptionStyle}
-          >
-            Find interesting people, explore communities,
-            and discover moments worth sharing.
-          </p>
+          <div className="discover-desktop-heading">
+            <span
+              className="discover-eyebrow text-sm font-semibold uppercase tracking-wider"
+              style={{ color: "var(--accent-hover)" }}
+            >
+              Explore Kizuna
+            </span>
+
+            <h1
+              className="discover-title mt-4 text-4xl font-bold md:text-5xl"
+              style={headingStyle}
+            >
+              Discover something
+              <span
+                className="block"
+                style={{ color: "var(--accent-hover)" }}
+              >
+                new today.
+              </span>
+            </h1>
+
+            <p
+              className="discover-description mt-5 max-w-2xl text-base leading-relaxed sm:text-lg"
+              style={descriptionStyle}
+            >
+              Find interesting people, explore communities,
+              and discover moments worth sharing.
+            </p>
+          </div>
         </div>
 
         <div
@@ -579,7 +955,7 @@ function Discover() {
                 ? "var(--accent)"
                 : "var(--border)",
               boxShadow: isSearchExpanded
-                ? "0 0 0 3px rgba(120,170,163,0.10)"
+                ? "0 0 0 3px rgba(53,216,242,0.10)"
                 : "none",
             }}
           >
@@ -589,7 +965,7 @@ function Discover() {
               aria-label="Expand search"
               aria-expanded={isSearchExpanded}
               className={`flex h-14 w-14 shrink-0 items-center justify-center transition-colors duration-300 ${
-                isSearchExpanded ? "cursor-default" : "hover:bg-teal-500/10"
+                isSearchExpanded ? "cursor-default" : "hover:bg-cyan-500/10"
               }`}
               style={{ color: "var(--text-secondary)" }}
             >
@@ -615,7 +991,7 @@ function Discover() {
               onChange={(event) => setSearchQuery(event.target.value)}
               onKeyDown={handleSearchKeyDown}
               tabIndex={isSearchExpanded ? 0 : -1}
-              placeholder="Search people, communities and watch parties..."
+              placeholder="Search people, posts, communities..."
               aria-label="Search people, communities and watch parties"
               className={`h-full min-w-0 flex-1 bg-transparent pr-3 text-sm outline-none transition-opacity duration-300 sm:text-base ${
                 isSearchExpanded
@@ -637,7 +1013,7 @@ function Discover() {
               }}
               tabIndex={isSearchExpanded ? 0 : -1}
               aria-label={searchQuery ? "Clear search" : "Close search"}
-              className={`mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-300 hover:bg-teal-500/10 ${
+              className={`mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-300 hover:bg-cyan-500/10 ${
                 isSearchExpanded
                   ? "opacity-100"
                   : "pointer-events-none opacity-0"
@@ -677,7 +1053,7 @@ function Discover() {
                 width: `${indicator.width}px`,
                 transform: `translateX(${indicator.left}px)`,
                 background: "var(--accent)",
-                boxShadow: "0 4px 18px rgba(120,170,163,0.2)",
+                boxShadow: "0 4px 18px rgba(53,216,242,0.2)",
               }}
             />
 
@@ -693,14 +1069,14 @@ function Discover() {
                   type="button"
                   onClick={() => setActiveTab(tab)}
                   aria-pressed={isActive}
-                  className="relative z-10 shrink-0 rounded-full px-5 py-3 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 motion-reduce:transition-none"
+                  className="relative z-10 shrink-0 rounded-full px-5 py-3 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 motion-reduce:transition-none"
                   style={{
-                    color: isActive ? "#10201F" : "var(--text-secondary)",
+                    color: isActive ? "#06151B" : "var(--text-secondary)",
                     background: "transparent",
                     fontWeight: isActive ? 700 : 500,
                   }}
                 >
-                  {tab}
+                  {tab === "For You" ? "All" : tab}
                 </button>
               );
             })}
@@ -708,68 +1084,55 @@ function Discover() {
         </div>
 
         {activeTab === "For You" && (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3 sm:gap-6">
-            <article
-              className={`${cardClass} discover-feature-card discover-accent-border`}
-              style={cardStyle}
-            >
-              <div className="discover-feature-icon mb-5">👥</div>
-              <h2 className="text-xl font-semibold" style={headingStyle}>
-                People
-              </h2>
-              <p className="mt-3 leading-relaxed" style={descriptionStyle}>
-                Meet interesting people, discover shared interests and build
-                meaningful connections.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab("People")}
-                className="discover-feature-link discover-accent mt-6"
-              >
-                Explore People <span>→</span>
-              </button>
-            </article>
+          <>
+            <section className="discover-trending-mobile">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div>
+                  <h2
+                    className="discover-section-title text-xl font-bold"
+                    style={headingStyle}
+                  >
+                    Trending Topics
+                  </h2>
+                  <p className="mt-1 text-xs" style={descriptionStyle}>
+                    What people are talking about
+                  </p>
+                </div>
 
-            <article
-              className={`${cardClass} discover-feature-card`}
-              style={cardStyle}
-            >
-              <div className="discover-feature-icon mb-5">🌍</div>
-              <h2 className="text-xl font-semibold" style={headingStyle}>
-                Communities
-              </h2>
-              <p className="mt-3 leading-relaxed" style={descriptionStyle}>
-                Find your people through shared passions, conversations and
-                communities.
-              </p>
-              <Link
-                to="/communities"
-                className="discover-feature-link discover-secondary-accent mt-6"
-              >
-                Explore Communities <span>→</span>
-              </Link>
-            </article>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("Trending")}
+                  className="shrink-0 text-xs font-semibold"
+                  style={{ color: "#35D8F2" }}
+                >
+                  See all →
+                </button>
+              </div>
 
-            <article
-              className={`${cardClass} discover-feature-card`}
-              style={cardStyle}
-            >
-              <div className="discover-feature-icon mb-5">🎬</div>
-              <h2 className="text-xl font-semibold" style={headingStyle}>
-                Watch Parties
-              </h2>
-              <p className="mt-3 leading-relaxed" style={descriptionStyle}>
-                Find people to watch with and turn shared moments into
-                memorable experiences.
-              </p>
-              <Link
-                to="/watch"
-                className="discover-feature-link discover-secondary-accent mt-6"
-              >
-                Explore Watch Parties <span>→</span>
-              </Link>
-            </article>
-          </div>
+              <div className="discover-topic-panel">
+                {trendingTopics.length > 0 ? (
+                  trendingTopics.slice(0, 4).map((topic) => (
+                    <div className="discover-topic-row" key={topic.name}>
+                      <h3 className="discover-topic-name">
+                        #{topic.name}
+                      </h3>
+
+                      <p className="discover-topic-count">
+                        {topic.count} {topic.count === 1 ? "post" : "posts"}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <div className="discover-topic-empty">
+                    Trending topics will appear here when posts with
+                    hashtags are shared on Kizuna.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {renderPopularCommunities()}
+          </>
         )}
 
         {activeTab === "People" && (
@@ -951,6 +1314,8 @@ function Discover() {
               Find your people through shared interests and discussions.
             </p>
 
+            {renderPopularCommunities()}
+
             <div
               className="discover-explore-panel mt-8 rounded-2xl border p-8 sm:p-9"
               style={cardStyle}
@@ -1014,11 +1379,34 @@ function Discover() {
               Discover popular conversations, communities and experiences.
             </p>
 
+            <div className="discover-trending-mobile mt-6">
+              <div className="discover-topic-panel">
+                {trendingTopics.length > 0 ? (
+                  trendingTopics.map((topic) => (
+                    <div className="discover-topic-row" key={topic.name}>
+                      <h3 className="discover-topic-name">
+                        #{topic.name}
+                      </h3>
+
+                      <p className="discover-topic-count">
+                        {topic.count} {topic.count === 1 ? "post" : "posts"}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <div className="discover-topic-empty">
+                    No trending topics yet. Hashtags from published posts
+                    will appear here.
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div
-              className="discover-empty mt-8 rounded-2xl border p-8 text-center sm:p-10"
+              className="discover-empty discover-desktop-trending-empty mt-8 rounded-2xl border p-8 text-center sm:p-10"
               style={cardStyle}
             >
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-300/20 bg-teal-300/10 text-3xl">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-3xl">
                 🔥
               </div>
               <h3 className="mt-5 text-xl font-semibold" style={headingStyle}>

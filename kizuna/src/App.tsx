@@ -1,8 +1,6 @@
 
 import { useEffect, useState } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-
-import Navbar from "./components/Navbar";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 
 import Home from "./pages/Home";
@@ -60,6 +58,9 @@ function AppContent() {
 
   const showDashboard = isLoggedIn && !isAuthPage && !isWatchPartyRoom;
 
+  // Public Navbar should not appear on authentication pages.
+  const showPublicNavbar = !isLoggedIn && !isAuthPage;
+
   return (
     <div
       className="min-h-screen flex flex-col"
@@ -68,7 +69,6 @@ function AppContent() {
         color: "var(--text-primary)",
       }}
     >
-      {!isLoggedIn && <Navbar />}
 
       {showDashboard ? (
         <DashboardLayout>

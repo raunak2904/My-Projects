@@ -1,14 +1,10 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-
 import type { Story } from "../../types/story";
-
 import {
   getMyStories,
   getVisibleStories,
 } from "../../services/storyService";
-
 import StoryCreator from "./StoryCreator";
 import StoryViewer from "./StoryViewer";
 
@@ -23,30 +19,26 @@ type StoryGroup = {
   stories: Story[];
 };
 
-function normalizeUsername(username: string) {
-  return username.trim().toLowerCase();
+const CYAN = "#35D8F2";
+
+const normalize = (value: string) => value.trim().toLowerCase();
+
+function getUsername() {
+  try {
+    return JSON.parse(sessionStorage.getItem("kizunaUser") || "{}")
+      .username?.trim().toLowerCase() || "";
+  } catch {
+    return "";
+  }
 }
 
 function StoryTray({ currentUsername }: StoryTrayProps) {
-  const navigate = useNavigate();
+  const username = normalize(currentUsername || getUsername());
 
   const [stories, setStories] = useState<Story[]>([]);
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [selectedStoryId, setSelectedStoryId] = useState("");
-
-  const username = normalizeUsername(
-    currentUsername ||
-      (() => {
-        try {
-          return JSON.parse(
-            sessionStorage.getItem("kizunaUser") || "{}"
-          ).username || "";
-        } catch {
-          return "";
-        }
-      })()
-  );
 
   const refreshStories = useCallback(() => {
     if (!username) {
@@ -54,70 +46,56 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
       return;
     }
 
-    const visibleStories = getVisibleStories(username);
-    const ownStories = getMyStories(username);
+    const own = getMyStories(username);
+    const visible = getVisibleStories(username).filter(
+      (story) => normalize(story.author.username) !== username
+    );
 
-    const combined = [
-      ...ownStories,
-      ...visibleStories.filter(
-        (story) =>
-          normalizeUsername(story.author.username) !== username
-      ),
-    ];
-
-    setStories(combined);
+    setStories([...own, ...visible]);
   }, [username]);
 
   useEffect(() => {
     refreshStories();
 
-    const updateEvents = [
+    const events = [
       "kizunaStoriesUpdated",
       "kizunaFollowsUpdated",
       "kizunaCloseFriendsUpdated",
     ];
 
-    updateEvents.forEach((eventName) => {
-      window.addEventListener(eventName, refreshStories);
-    });
+    events.forEach((event) =>
+      window.addEventListener(event, refreshStories)
+    );
 
     window.addEventListener("storage", refreshStories);
 
     return () => {
-      updateEvents.forEach((eventName) => {
-        window.removeEventListener(eventName, refreshStories);
-      });
+      events.forEach((event) =>
+        window.removeEventListener(event, refreshStories)
+      );
 
       window.removeEventListener("storage", refreshStories);
     };
   }, [refreshStories]);
 
   const groups: StoryGroup[] = Object.values(
-    stories.reduce<Record<string, StoryGroup>>(
-      (result, story) => {
-        const owner = normalizeUsername(story.author.username);
+    stories.reduce<Record<string, StoryGroup>>((result, story) => {
+      const owner = normalize(story.author.username);
 
-        let group = result[owner];
+      if (!result[owner]) {
+        result[owner] = {
+          username: owner,
+          fullName: story.author.fullName,
+          stories: [],
+          ...(story.author.profileImage
+            ? { profileImage: story.author.profileImage }
+            : {}),
+        };
+      }
 
-        if (!group) {
-          group = {
-            username: owner,
-            fullName: story.author.fullName,
-            stories: [],
-            ...(story.author.profileImage
-              ? { profileImage: story.author.profileImage }
-              : {}),
-          };
-
-          result[owner] = group;
-        }
-
-        group.stories.push(story);
-
-        return result;
-      },
-      {}
-    )
+      result[owner].stories.push(story);
+      return result;
+    }, {})
   );
 
   groups.forEach((group) => {
@@ -135,45 +113,38 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
   const otherGroups = groups
     .filter((group) => group.username !== username)
     .sort((a, b) => {
-      const aUnseen = a.stories.some((story) =>
-        !story.viewedBy.some(
-          (viewer) => normalizeUsername(viewer) === username
-        )
+      const unseenA = a.stories.some(
+        (story) =>
+          !story.viewedBy.some(
+            (viewer) => normalize(viewer) === username
+          )
       );
 
-      const bUnseen = b.stories.some((story) =>
-        !story.viewedBy.some(
-          (viewer) => normalizeUsername(viewer) === username
-        )
+      const unseenB = b.stories.some(
+        (story) =>
+          !story.viewedBy.some(
+            (viewer) => normalize(viewer) === username
+          )
       );
 
-      if (aUnseen !== bUnseen) {
-        return aUnseen ? -1 : 1;
-      }
+      if (unseenA !== unseenB) return unseenA ? -1 : 1;
 
-      const aLatestStory = a.stories[a.stories.length - 1];
-      const bLatestStory = b.stories[b.stories.length - 1];
-
-      const aLatestTime = aLatestStory
-        ? new Date(aLatestStory.createdAt).getTime()
-        : 0;
-
-      const bLatestTime = bLatestStory
-        ? new Date(bLatestStory.createdAt).getTime()
-        : 0;
-
-      return bLatestTime - aLatestTime;
+      return (
+        new Date(b.stories[b.stories.length - 1]?.createdAt || 0)
+          .getTime() -
+        new Date(a.stories[a.stories.length - 1]?.createdAt || 0)
+          .getTime()
+      );
     });
 
   function openGroup(group: StoryGroup) {
-    const firstUnseen = group.stories.find(
-      (story) =>
-        !story.viewedBy.some(
-          (viewer) => normalizeUsername(viewer) === username
-        )
-    );
-
-    const selected = firstUnseen || group.stories[0];
+    const selected =
+      group.stories.find(
+        (story) =>
+          !story.viewedBy.some(
+            (viewer) => normalize(viewer) === username
+          )
+      ) || group.stories[0];
 
     if (!selected) return;
 
@@ -181,218 +152,93 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
     setViewerOpen(true);
   }
 
+  function renderAvatar(group?: StoryGroup) {
+    const image = group?.profileImage;
+    const initial =
+      group?.fullName?.charAt(0) || username.charAt(0) || "Y";
+
+    return image ? (
+      <img
+        src={image}
+        alt=""
+        className="story-tray-avatar"
+      />
+    ) : (
+      <div className="story-tray-avatar story-tray-fallback">
+        {initial.toUpperCase()}
+      </div>
+    );
+  }
+
   return (
     <>
-      <section
-        className="overflow-hidden rounded-[1.4rem] border p-4 shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:rounded-2xl sm:p-4"
-        style={{
-          backgroundColor: "var(--bg-secondary)",
-          borderColor: "var(--border)",
-        }}
-      >
-        {/* Header */}
-        <div className="mb-5 flex items-center justify-between gap-3 sm:mb-4">
-          <div className="min-w-0">
-            <h2
-              className="text-base font-bold tracking-tight"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Stories
-            </h2>
+      <section className="story-tray">
+        <header className="story-tray-header">
+          <h2>Stories</h2>
+          <span>Moments from your people</span>
+        </header>
 
-            <p
-              className="mt-1 text-xs"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Little moments from your people
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCreatorOpen(true)}
-              disabled={!username}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition duration-200 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
-              style={{
-                backgroundColor: "#78AAA3",
-                color: "#0B1118",
-                boxShadow: "0 4px 15px rgba(120,170,163,0.20)",
-              }}
-            >
-              <span className="text-lg leading-none">+</span>
-              <span>Add Story</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/settings/story")}
-              className="flex h-9 w-9 items-center justify-center rounded-full border transition duration-200 hover:bg-[#78AAA3]/10 active:scale-95"
-              style={{
-                borderColor: "var(--border)",
-                color: "var(--text-secondary)",
-              }}
-              title="Story Settings"
-              aria-label="Story Settings"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.3l-.1.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.8-.3l-.2.1-1.7-2.9.1-.1a1.7 1.7 0 0 0 .3-1.9l-.1-.2-1.7-2.9.2-.1a1.7 1.7 0 0 0 1.1-1.5l.1-.2h3.4l.1.2a1.7 1.7 0 0 0 1.8.3l.1-.1 1.7 2.9-.1.1a1.7 1.7 0 0 0-.3 1.9Z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Story List */}
-        <div
-          className="flex gap-4 overflow-x-auto overscroll-x-contain pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
-          style={{ WebkitOverflowScrolling: "touch" }}
-        >
-          {/* Your Story */}
+        <div className="story-tray-list">
           <button
             type="button"
-            onClick={() => {
-              if (ownStories) {
-                openGroup(ownStories);
-              } else {
-                setCreatorOpen(true);
-              }
-            }}
-            className="group flex w-[72px] shrink-0 flex-col items-center gap-2 sm:w-[68px]"
+            className="story-tray-item"
+            onClick={() =>
+              ownStories ? openGroup(ownStories) : setCreatorOpen(true)
+            }
+            disabled={!username}
+            aria-label={
+              ownStories ? "View your stories" : "Create a story"
+            }
           >
-            <div
-              className="relative h-[70px] w-[70px] rounded-full border-2 border-dashed p-[3px] transition duration-200 group-hover:scale-105 group-active:scale-95 sm:h-[66px] sm:w-[66px]"
-              style={{ borderColor: "#78AAA3" }}
-            >
-              {ownStories?.profileImage ? (
-                <img
-                  src={ownStories.profileImage}
-                  alt=""
-                  className="h-full w-full rounded-full object-cover"
-                />
-              ) : (
-                <div
-                  className="flex h-full w-full items-center justify-center rounded-full text-2xl font-semibold"
-                  style={{
-                    backgroundColor: "rgba(120,170,163,0.14)",
-                    color: "#A3C4B5",
-                  }}
-                >
-                  {username.charAt(0).toUpperCase() || "Y"}
-                </div>
-              )}
+            <div className="story-tray-ring own">
+              {renderAvatar(ownStories)}
 
               <span
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] text-lg font-medium leading-none shadow-lg"
-                style={{
-                  backgroundColor: "#78AAA3",
-                  borderColor: "var(--bg-secondary)",
-                  color: "#0B1118",
-                  boxShadow: "0 4px 12px rgba(120,170,163,0.25)",
-                }}
+                className="story-tray-add"
+                aria-hidden="true"
               >
                 +
               </span>
             </div>
 
-            <span
-              className="w-full truncate text-center text-[11px] font-medium sm:text-xs"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Your Story
+            <span className="story-tray-name">
+              Your story
             </span>
           </button>
 
-          {/* Other Stories */}
           {otherGroups.map((group) => {
-            const unseen = group.stories.some((story) =>
-              !story.viewedBy.some(
-                (viewer) =>
-                  normalizeUsername(viewer) === username
-              )
+            const unseen = group.stories.some(
+              (story) =>
+                !story.viewedBy.some(
+                  (viewer) => normalize(viewer) === username
+                )
             );
 
             return (
               <button
-                key={group.username}
                 type="button"
+                key={group.username}
+                className="story-tray-item"
                 onClick={() => openGroup(group)}
-                className="group flex w-[72px] shrink-0 flex-col items-center gap-2 sm:w-[68px]"
+                aria-label={`View ${group.fullName}'s stories`}
               >
                 <div
-                  className="h-[70px] w-[70px] rounded-full p-[3px] transition duration-200 group-hover:scale-105 group-active:scale-95 sm:h-[66px] sm:w-[66px]"
-                  style={
-                    unseen
-                      ? {
-                          background:
-                            "linear-gradient(135deg, #78AAA3, #A3C4B5, #83B8C2)",
-                          boxShadow:
-                            "0 0 16px rgba(120,170,163,0.22)",
-                        }
-                      : {
-                          border: "2px solid rgba(120,170,163,0.35)",
-                        }
-                  }
+                  className={`story-tray-ring ${
+                    unseen ? "unseen" : "seen"
+                  }`}
                 >
-                  <div
-                    className="h-full w-full rounded-full border-[3px] p-0.5"
-                    style={{
-                      backgroundColor: "var(--bg-secondary)",
-                      borderColor: "var(--bg-secondary)",
-                    }}
-                  >
-                    {group.profileImage ? (
-                      <img
-                        src={group.profileImage}
-                        alt=""
-                        className="h-full w-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-full w-full items-center justify-center rounded-full text-xl font-semibold"
-                        style={{
-                          backgroundColor: "rgba(120,170,163,0.14)",
-                          color: "#A3C4B5",
-                        }}
-                      >
-                        {group.fullName.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                  </div>
+                  {renderAvatar(group)}
                 </div>
 
-                <span
-                  className="w-full truncate text-center text-[11px] font-medium sm:text-xs"
-                  style={{ color: "var(--text-primary)" }}
-                >
+                <span className="story-tray-name">
                   {group.fullName}
                 </span>
               </button>
             );
           })}
         </div>
-
-        {/* Empty Stories */}
-        {groups.length === 0 && (
-          <p
-            className="mt-3 text-center text-xs"
-            style={{ color: "var(--text-muted)" }}
-          >
-            No stories yet. Share your first moment!
-          </p>
-        )}
       </section>
 
-      {/* Story Creator */}
       {creatorOpen && (
         <StoryCreator
           onClose={() => setCreatorOpen(false)}
@@ -403,7 +249,6 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
         />
       )}
 
-      {/* Story Viewer */}
       {viewerOpen && (
         <StoryViewer
           stories={
@@ -420,6 +265,184 @@ function StoryTray({ currentUsername }: StoryTrayProps) {
           }}
         />
       )}
+
+      <style>{`
+        .story-tray {
+          width: 100%;
+          min-width: 0;
+          padding: 4px 0 10px;
+          overflow: hidden;
+          background: transparent;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+
+        .story-tray-header {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          margin-bottom: 15px;
+        }
+
+        .story-tray-header h2 {
+          margin: 0;
+          color: var(--text-primary, #F4F8FC);
+          font-size: 16px;
+          font-weight: 750;
+          letter-spacing: -.3px;
+        }
+
+        .story-tray-header span {
+          color: var(--text-secondary, #8999AC);
+          font-size: 11px;
+        }
+
+        .story-tray-list {
+          display: flex;
+          align-items: flex-start;
+          gap: 16px;
+          padding: 2px 1px 5px;
+          overflow-x: auto;
+          overscroll-behavior-x: contain;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        .story-tray-list::-webkit-scrollbar {
+          display: none;
+        }
+
+        .story-tray-item {
+          display: flex;
+          width: 66px;
+          flex: 0 0 66px;
+          flex-direction: column;
+          align-items: center;
+          gap: 7px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .story-tray-item:disabled {
+          cursor: not-allowed;
+          opacity: .55;
+        }
+
+        .story-tray-ring {
+          position: relative;
+          display: grid;
+          width: 62px;
+          height: 62px;
+          flex-shrink: 0;
+          place-items: center;
+          padding: 3px;
+          border-radius: 50%;
+          transition: transform .2s ease;
+        }
+
+        .story-tray-ring.unseen {
+          background: conic-gradient(
+            from 20deg,
+            #35D8F2,
+            #7CEBFF,
+            #168BAE,
+            #35D8F2
+          );
+          box-shadow: 0 0 13px rgba(53,216,242,.17);
+        }
+
+        .story-tray-ring.seen {
+          border: 1.5px solid rgba(53,216,242,.35);
+        }
+
+        .story-tray-ring.own {
+          border: 1.5px dashed ${CYAN};
+        }
+
+        .story-tray-avatar {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border: 2.5px solid var(--bg-primary, #101827);
+          border-radius: 50%;
+          object-fit: cover;
+          background: #17283A;
+        }
+
+        .story-tray-fallback {
+          display: grid;
+          place-items: center;
+          color: ${CYAN};
+          font-size: 20px;
+          font-weight: 700;
+          background: #17283A;
+        }
+
+        .story-tray-add {
+          position: absolute;
+          right: -2px;
+          bottom: -2px;
+          display: grid;
+          width: 22px;
+          height: 22px;
+          place-items: center;
+          border: 2px solid var(--bg-primary, #101827);
+          border-radius: 50%;
+          color: #06121B;
+          background: ${CYAN};
+          font-size: 17px;
+          font-weight: 700;
+          line-height: 1;
+          box-shadow: 0 0 10px rgba(53,216,242,.25);
+        }
+
+        .story-tray-name {
+          width: 100%;
+          overflow: hidden;
+          color: var(--text-secondary, #C8D3E0);
+          font-size: 10px;
+          font-weight: 550;
+          text-align: center;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .story-tray-item:active .story-tray-ring {
+          transform: scale(.95);
+        }
+
+        .story-tray button:focus-visible {
+          outline: 2px solid ${CYAN};
+          outline-offset: 4px;
+          border-radius: 10px;
+        }
+
+        @media (max-width: 380px) {
+          .story-tray-list {
+            gap: 13px;
+          }
+
+          .story-tray-item {
+            width: 62px;
+            flex-basis: 62px;
+          }
+
+          .story-tray-ring {
+            width: 58px;
+            height: 58px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .story-tray * {
+            transition: none !important;
+          }
+        }
+      `}</style>
     </>
   );
 }

@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router-dom";
 
 type NavigationItem = {
@@ -76,40 +77,49 @@ function MobileNavigation() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-50 border-t lg:hidden"
       style={{
-        backgroundColor: "var(--bg-card)",
-        borderColor: "var(--border)",
+        background: "rgba(9, 17, 29, 0.96)",
+        borderColor: "rgba(53, 216, 242, 0.13)",
         paddingBottom: "env(safe-area-inset-bottom)",
-        boxShadow: "0 -8px 30px rgba(0, 0, 0, 0.12)",
+        boxShadow:
+          "0 -8px 35px rgba(0, 0, 0, 0.32), 0 -1px 12px rgba(53, 216, 242, 0.035)",
+        backdropFilter: "blur(24px)",
+        WebkitBackdropFilter: "blur(24px)",
       }}
     >
-      <div className="mx-auto flex h-[68px] max-w-xl items-center justify-around px-2">
+      <div className="mx-auto flex h-[70px] max-w-xl items-center justify-around px-2">
         {navigationItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             end={item.path === "/"}
             aria-label={item.label}
-            className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[5px] rounded-xl py-2 outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#35D8F2]"
             style={({ isActive }) => ({
-              color: isActive
-                ? "var(--accent)"
-                : "var(--text-secondary)",
+              color: isActive ? "#35D8F2" : "#8294A8",
             })}
           >
             {({ isActive }) => (
               <>
                 <span
-                  className={`transition-transform duration-200 ${
+                  className={`flex h-[34px] w-[48px] items-center justify-center rounded-xl transition-all duration-200 ${
                     isActive
-                      ? "-translate-y-0.5 scale-110"
-                      : "group-hover:-translate-y-0.5"
+                      ? "scale-105"
+                      : "group-hover:-translate-y-0.5 group-active:scale-95"
                   }`}
+                  style={{
+                    background: isActive
+                      ? "rgba(53, 216, 242, 0.12)"
+                      : "transparent",
+                    boxShadow: isActive
+                      ? "0 0 18px rgba(53, 216, 242, 0.07)"
+                      : "none",
+                  }}
                 >
                   <NavigationIcon name={item.icon} />
                 </span>
 
                 <span
-                  className={`text-[10px] leading-none ${
+                  className={`text-[10px] leading-none transition-all duration-200 ${
                     isActive ? "font-bold" : "font-medium"
                   }`}
                 >
@@ -117,10 +127,15 @@ function MobileNavigation() {
                 </span>
 
                 <span
-                  className={`absolute bottom-[3px] h-0.5 w-5 rounded-full transition-opacity ${
-                    isActive ? "opacity-100" : "opacity-0"
+                  className={`absolute bottom-[1px] h-[3px] w-5 rounded-full transition-all duration-200 ${
+                    isActive
+                      ? "scale-100 opacity-100"
+                      : "scale-50 opacity-0"
                   }`}
-                  style={{ backgroundColor: "var(--accent)" }}
+                  style={{
+                    backgroundColor: "#35D8F2",
+                    boxShadow: "0 0 9px rgba(53, 216, 242, 0.65)",
+                  }}
                 />
               </>
             )}

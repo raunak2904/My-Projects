@@ -35,13 +35,25 @@ function WatchPartyQueue({
   function getStatusStyle(status: YouTubeQueueItem["status"]) {
     switch (status) {
       case "approved":
-        return "bg-green-500/10 text-green-400";
+        return {
+          background: "rgba(120,170,163,0.14)",
+          color: "var(--accent)",
+          label: "Approved",
+        };
 
       case "rejected":
-        return "bg-red-500/10 text-red-400";
+        return {
+          background: "rgba(239,68,68,0.10)",
+          color: "#f87171",
+          label: "Rejected",
+        };
 
       default:
-        return "bg-yellow-500/10 text-yellow-400";
+        return {
+          background: "rgba(245,158,11,0.10)",
+          color: "#fbbf24",
+          label: "Pending Approval",
+        };
     }
   }
 
@@ -57,56 +69,70 @@ function WatchPartyQueue({
   }
 
   function renderVideo(item: YouTubeQueueItem) {
+    const statusStyle = getStatusStyle(item.status);
+
     return (
-      <div
-        key={item.id}
-        className="rounded-xl border border-slate-800 bg-slate-800/60 p-3"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row">
+      <article key={item.id} className="kwq-video-card">
+        <div className="kwq-video-main">
           <img
             src={item.thumbnailUrl}
             alt={item.title}
-            className="aspect-video w-full rounded-lg object-cover sm:w-32"
+            loading="lazy"
+            className="kwq-thumbnail"
           />
 
           <div className="min-w-0 flex-1">
-            <h4 className="font-semibold text-white">
+            <h4 className="kwq-video-title">
               {item.title}
             </h4>
 
-            <p className="mt-1 text-sm text-gray-400">
+            <p className="kwq-channel">
               {item.channelTitle}
             </p>
 
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="kwq-added-by">
               Added by {item.addedByName}
             </p>
 
             <span
-              className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ${getStatusStyle(item.status)}`}
+              className="kwq-status"
+              style={{
+                background: statusStyle.background,
+                color: statusStyle.color,
+              }}
             >
-              {item.status === "pending"
-                ? "Pending Approval"
-                : item.status}
+              <span className="kwq-status-dot" />
+              {statusStyle.label}
             </span>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="kwq-actions">
           {isHost && item.status === "pending" && (
             <>
               <button
                 type="button"
                 onClick={() => onApprove(item.id)}
-                className="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-500"
+                className="kwq-action kwq-approve"
               >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
                 Approve
               </button>
 
               <button
                 type="button"
                 onClick={() => onReject(item.id)}
-                className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-500"
+                className="kwq-action kwq-reject"
               >
                 Reject
               </button>
@@ -117,9 +143,16 @@ function WatchPartyQueue({
             <button
               type="button"
               onClick={() => onPlayNext(item)}
-              className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-500"
+              className="kwq-action kwq-play"
             >
-              ▶ Play Next
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-3.5 w-3.5"
+              >
+                <path d="M7 4.5a1 1 0 0 1 1.5-.86l11 6.5a1 1 0 0 1 0 1.72l-11 6.5A1 1 0 0 1 7 17.5v-13Z" />
+              </svg>
+              Play Next
             </button>
           )}
 
@@ -127,88 +160,410 @@ function WatchPartyQueue({
             <button
               type="button"
               onClick={() => onRemove(item.id)}
-              className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-gray-300 transition hover:bg-slate-700"
+              className="kwq-action kwq-remove"
             >
               Remove
             </button>
           )}
         </div>
+      </article>
+    );
+  }
+
+  function renderEmpty(message: string) {
+    return (
+      <div className="kwq-empty">
+        <span className="kwq-empty-icon">▶</span>
+        <p>{message}</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-white">
-            Watch Party Queue
-          </h2>
+    <section className="kwq-container">
+      {/* Header */}
+      <div className="kwq-header">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="kwq-header-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-5 w-5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 6h16M4 12h16M4 18h10" />
+              </svg>
+            </span>
 
-          <p className="mt-1 text-sm text-gray-400">
+            <h2 className="text-lg font-bold sm:text-xl">
+              Watch Party Queue
+            </h2>
+          </div>
+
+          <p className="mt-2 text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
             Videos suggested by party members.
           </p>
         </div>
 
-        <span className="rounded-full bg-violet-600/20 px-3 py-1 text-sm font-semibold text-violet-400">
+        <span className="kwq-count">
           {queue.length}
         </span>
       </div>
 
       {!isHost && (
-        <p className="mt-4 rounded-xl bg-violet-600/10 p-3 text-xs text-violet-300">
-          You can suggest videos and remove your own suggestions.
-          The host decides which videos get approved and played.
-        </p>
+        <div className="kwq-member-note">
+          <span className="shrink-0 text-base">ⓘ</span>
+          <p>
+            You can suggest videos and remove your own suggestions.
+            The host decides which videos get approved and played.
+          </p>
+        </div>
       )}
 
       {/* Approved Videos */}
-      <div className="mt-6">
-        <h3 className="mb-3 font-semibold text-white">
-          Approved Videos ({approvedVideos.length})
-        </h3>
+      <section className="kwq-section">
+        <div className="kwq-section-heading">
+          <h3>Approved Videos</h3>
+          <span className="kwq-section-count">{approvedVideos.length}</span>
+        </div>
 
         {approvedVideos.length > 0 ? (
           <div className="space-y-3">
             {approvedVideos.map(renderVideo)}
           </div>
         ) : (
-          <p className="rounded-xl bg-slate-800/50 p-4 text-sm text-gray-500">
-            No approved videos yet.
-          </p>
+          renderEmpty("No approved videos yet.")
         )}
-      </div>
+      </section>
 
       {/* Pending Videos */}
-      <div className="mt-6">
-        <h3 className="mb-3 font-semibold text-white">
-          Awaiting Approval ({pendingVideos.length})
-        </h3>
+      <section className="kwq-section">
+        <div className="kwq-section-heading">
+          <h3>Awaiting Approval</h3>
+          <span className="kwq-section-count">{pendingVideos.length}</span>
+        </div>
 
         {pendingVideos.length > 0 ? (
           <div className="space-y-3">
             {pendingVideos.map(renderVideo)}
           </div>
         ) : (
-          <p className="rounded-xl bg-slate-800/50 p-4 text-sm text-gray-500">
-            No pending suggestions.
-          </p>
+          renderEmpty("No pending suggestions.")
         )}
-      </div>
+      </section>
 
       {/* Rejected Videos */}
       {rejectedVideos.length > 0 && (
-        <div className="mt-6">
-          <h3 className="mb-3 font-semibold text-white">
-            Rejected Videos ({rejectedVideos.length})
-          </h3>
+        <section className="kwq-section">
+          <div className="kwq-section-heading">
+            <h3>Rejected Videos</h3>
+            <span className="kwq-section-count">{rejectedVideos.length}</span>
+          </div>
 
           <div className="space-y-3">
             {rejectedVideos.map(renderVideo)}
           </div>
-        </div>
+        </section>
       )}
-    </div>
+
+      <style>{`
+        .kwq-container {
+          min-width: 0;
+          padding: 20px;
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          background: var(--bg-card);
+          color: var(--text-primary);
+        }
+
+        .kwq-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .kwq-header-icon {
+          display: flex;
+          width: 37px;
+          height: 37px;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          border-radius: 11px;
+          background: rgba(120,170,163,0.13);
+          color: var(--accent);
+        }
+
+        .kwq-count {
+          display: flex;
+          min-width: 36px;
+          height: 36px;
+          align-items: center;
+          justify-content: center;
+          padding: 0 10px;
+          border: 1px solid rgba(120,170,163,0.2);
+          border-radius: 12px;
+          background: rgba(120,170,163,0.12);
+          color: var(--accent);
+          font-size: 13px;
+          font-weight: 750;
+        }
+
+        .kwq-member-note {
+          display: flex;
+          gap: 10px;
+          margin-top: 17px;
+          padding: 12px 14px;
+          border: 1px solid rgba(120,170,163,0.16);
+          border-radius: 13px;
+          background: rgba(120,170,163,0.07);
+          color: var(--accent);
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .kwq-section {
+          margin-top: 25px;
+        }
+
+        .kwq-section-heading {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          margin-bottom: 12px;
+        }
+
+        .kwq-section-heading h3 {
+          color: var(--text-primary);
+          font-size: 13px;
+          font-weight: 750;
+        }
+
+        .kwq-section-count {
+          display: flex;
+          min-width: 23px;
+          height: 23px;
+          align-items: center;
+          justify-content: center;
+          padding: 0 6px;
+          border-radius: 8px;
+          background: var(--bg-secondary);
+          color: var(--text-secondary);
+          font-size: 10px;
+          font-weight: 700;
+        }
+
+        .kwq-video-card {
+          min-width: 0;
+          padding: 13px;
+          border: 1px solid var(--border);
+          border-radius: 15px;
+          background: var(--bg-secondary);
+          transition: border-color 160ms ease;
+        }
+
+        .kwq-video-card:hover {
+          border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+        }
+
+        .kwq-video-main {
+          display: flex;
+          min-width: 0;
+          gap: 13px;
+        }
+
+        .kwq-thumbnail {
+          width: 128px;
+          aspect-ratio: 16 / 9;
+          flex-shrink: 0;
+          border-radius: 10px;
+          background: var(--bg-card);
+          object-fit: cover;
+        }
+
+        .kwq-video-title {
+          display: -webkit-box;
+          overflow: hidden;
+          color: var(--text-primary);
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.5;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
+
+        .kwq-channel {
+          overflow: hidden;
+          margin-top: 4px;
+          color: var(--text-secondary);
+          font-size: 11px;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .kwq-added-by {
+          margin-top: 7px;
+          color: var(--text-muted);
+          font-size: 10px;
+        }
+
+        .kwq-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 9px;
+          padding: 5px 9px;
+          border-radius: 999px;
+          font-size: 10px;
+          font-weight: 700;
+        }
+
+        .kwq-status-dot {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: currentColor;
+        }
+
+        .kwq-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 13px;
+        }
+
+        .kwq-action {
+          display: inline-flex;
+          min-height: 37px;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 0 13px;
+          border: 1px solid transparent;
+          border-radius: 10px;
+          font-size: 11px;
+          font-weight: 700;
+          transition: filter 150ms ease, background 150ms ease;
+        }
+
+        .kwq-action:hover {
+          filter: brightness(1.1);
+        }
+
+        .kwq-approve {
+          background: rgba(120,170,163,0.17);
+          color: var(--accent);
+        }
+
+        .kwq-reject {
+          background: rgba(239,68,68,0.11);
+          color: #f87171;
+        }
+
+        .kwq-play {
+          background: var(--accent);
+          color: #071514;
+        }
+
+        .kwq-remove {
+          border-color: var(--border);
+          background: transparent;
+          color: var(--text-secondary);
+        }
+
+        .kwq-remove:hover {
+          background: var(--bg-hover);
+        }
+
+        .kwq-empty {
+          display: flex;
+          min-height: 95px;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          border: 1px dashed var(--border);
+          border-radius: 13px;
+          background: var(--bg-secondary);
+          color: var(--text-muted);
+          font-size: 12px;
+        }
+
+        .kwq-empty-icon {
+          display: flex;
+          width: 31px;
+          height: 31px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 10px;
+          background: rgba(120,170,163,0.12);
+          color: var(--accent);
+        }
+
+        .kwq-container button:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 3px;
+        }
+
+        @media (max-width: 640px) {
+          .kwq-container {
+            padding: 15px;
+            border-radius: 17px;
+          }
+
+          .kwq-video-card {
+            padding: 11px;
+          }
+
+          .kwq-video-main {
+            gap: 10px;
+          }
+
+          .kwq-thumbnail {
+            width: 108px;
+          }
+
+          .kwq-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          .kwq-action {
+            min-height: 42px;
+            padding: 0 9px;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .kwq-video-main {
+            flex-direction: column;
+          }
+
+          .kwq-thumbnail {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+          }
+
+          .kwq-actions {
+            grid-template-columns: 1fr 1fr;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kwq-container *,
+          .kwq-container *::before,
+          .kwq-container *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+    </section>
   );
 }
 

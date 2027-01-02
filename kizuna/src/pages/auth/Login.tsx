@@ -36,7 +36,11 @@ function Login() {
       // Remove the old shared session value.
       localStorage.removeItem("kizunaUser");
 
-      navigate("/profile");
+      // Notify App.tsx that authentication has changed.
+      window.dispatchEvent(new Event("kizunaAuthChanged"));
+
+      // Open Home immediately after successful login.
+      navigate("/", { replace: true });
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

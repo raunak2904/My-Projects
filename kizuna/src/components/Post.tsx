@@ -152,7 +152,6 @@ function Post({ post }: PostProps) {
     currentUsername ?? ""
   );
 
-  // Resolve IndexedDB media references.
   useEffect(() => {
     let cancelled = false;
     const createdUrls: string[] = [];
@@ -406,13 +405,43 @@ function Post({ post }: PostProps) {
 
   return (
     <article
-      className="relative overflow-visible rounded-[1.5rem] border p-4 transition-colors duration-200 sm:rounded-2xl sm:p-5"
+      className="kizuna-post relative overflow-visible rounded-[1.5rem] border p-4 transition-colors duration-200 sm:rounded-2xl sm:p-5"
       style={{
         backgroundColor: "var(--bg-card)",
         borderColor: "var(--border)",
         color: "var(--text-primary)",
       }}
     >
+      <style>{`
+        @media (max-width: 639px) {
+          .kizuna-post {
+            padding: 15px;
+            border-radius: 21px;
+          }
+
+          .kizuna-post .post-caption {
+            font-size: 13px;
+            line-height: 1.75;
+          }
+
+          .kizuna-post .post-media-frame {
+            border-radius: 17px;
+          }
+
+          .kizuna-post .post-action-row {
+            margin-top: 11px;
+            padding-top: 10px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .kizuna-post,
+          .kizuna-post button {
+            transition: none !important;
+          }
+        }
+      `}</style>
+
       {/* Author Information and Menu */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
@@ -420,7 +449,7 @@ function Post({ post }: PostProps) {
             className="h-11 w-11 shrink-0 rounded-full p-[2px] sm:h-11 sm:w-11"
             style={{
               background:
-                "linear-gradient(135deg, #78AAA3, #A3C4B5)",
+                "linear-gradient(135deg, #35D8F2, #83E8F4)",
             }}
           >
             {post.author.profileImage ? (
@@ -436,7 +465,7 @@ function Post({ post }: PostProps) {
                 style={{
                   backgroundColor: "var(--bg-secondary)",
                   borderColor: "var(--bg-card)",
-                  color: "#A3C4B5",
+                  color: "#35D8F2",
                 }}
               >
                 {post.author.fullName.charAt(0).toUpperCase()}
@@ -466,7 +495,7 @@ function Post({ post }: PostProps) {
             <button
               type="button"
               onClick={() => setShowMenu(!showMenu)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-xl transition hover:bg-[#78AAA3]/10 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-xl transition hover:bg-[#35D8F2]/10 active:scale-95"
               style={{ color: "var(--text-secondary)" }}
               aria-label="Post options"
               aria-expanded={showMenu}
@@ -486,7 +515,7 @@ function Post({ post }: PostProps) {
                   <button
                     type="button"
                     onClick={handleEdit}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[#78AAA3]/10"
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[#35D8F2]/10"
                     style={{ color: "var(--text-primary)" }}
                   >
                     ✏️ Edit Post
@@ -526,7 +555,7 @@ function Post({ post }: PostProps) {
           )}
 
           {isSaving && (
-            <p className="mt-2 text-sm" style={{ color: "#78AAA3" }}>
+            <p className="mt-2 text-sm" style={{ color: "#35D8F2" }}>
               Saving your post...
             </p>
           )}
@@ -536,7 +565,7 @@ function Post({ post }: PostProps) {
           {/* Post Caption */}
           {post.content && (
             <p
-              className="mt-4 whitespace-pre-wrap break-words text-sm leading-[1.7] sm:text-base sm:leading-relaxed"
+              className="post-caption mt-4 whitespace-pre-wrap break-words text-sm leading-[1.7] sm:text-base sm:leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               {post.content}
@@ -550,7 +579,7 @@ function Post({ post }: PostProps) {
                 <span
                   key={hashtag}
                   className="break-all text-sm"
-                  style={{ color: "#83B8C2" }}
+                  style={{ color: "#35D8F2" }}
                 >
                   #{hashtag}
                 </span>
@@ -561,7 +590,8 @@ function Post({ post }: PostProps) {
           {/* Post Media Carousel */}
           {mediaCount > 0 && currentMedia && (
             <div className="mt-4">
-              <div className="relative flex min-h-48 items-center justify-center overflow-hidden rounded-[1.2rem] border bg-black sm:rounded-2xl"
+              <div
+                className="post-media-frame relative flex min-h-48 items-center justify-center overflow-hidden rounded-[1.2rem] border bg-black sm:rounded-2xl"
                 style={{ borderColor: "var(--border)" }}
               >
                 {currentMediaUrl ? (
@@ -639,7 +669,7 @@ function Post({ post }: PostProps) {
                               : "scale(1)",
                           backgroundColor:
                             currentMediaIndex === index
-                              ? "#78AAA3"
+                              ? "#35D8F2"
                               : "var(--text-muted)",
                         }}
                       />
@@ -666,13 +696,13 @@ function Post({ post }: PostProps) {
         <span>{getFormattedDateTime(post.createdAt)}</span>
 
         {post.editedAt && (
-          <span style={{ color: "#78AAA3" }}>· Edited</span>
+          <span style={{ color: "#35D8F2" }}>· Edited</span>
         )}
       </div>
 
       {/* Like and Comment Counts */}
       <div
-        className="mt-3 flex items-center gap-6 border-t pt-3 sm:mt-4 sm:pt-4"
+        className="post-action-row mt-3 flex items-center gap-6 border-t pt-3 sm:mt-4 sm:pt-4"
         style={{ borderColor: "var(--border)" }}
       >
         <button
@@ -727,7 +757,7 @@ function Post({ post }: PostProps) {
           }
           aria-expanded={showComments}
           aria-controls={`comments-${post.id}`}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm transition hover:text-[#78AAA3]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm transition hover:text-[#35D8F2]"
           style={{ color: "var(--text-secondary)" }}
         >
           <svg
@@ -795,7 +825,7 @@ function Post({ post }: PostProps) {
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirmation(false)}
-                className="min-h-10 rounded-lg px-4 py-2 text-sm transition hover:bg-[#78AAA3]/10"
+                className="min-h-10 rounded-lg px-4 py-2 text-sm transition hover:bg-[#35D8F2]/10"
                 style={{ color: "var(--text-secondary)" }}
               >
                 Cancel

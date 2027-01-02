@@ -12,6 +12,9 @@ import {
   getFollowingCount,
   getFollowers,
   getFollowing,
+  isFollowing,
+  followUser,
+  unfollowUser,
 } from "../services/followService";
 import {
   getRegisteredUsers,
@@ -187,6 +190,7 @@ function Profile() {
 
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [isFollowingProfile, setIsFollowingProfile] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("Posts");
   const [activeFollowList, setActiveFollowList] =
@@ -222,6 +226,63 @@ function Profile() {
     !!user &&
     normalizeUsername(currentUser.username) ===
       normalizeUsername(user.username);
+
+  // Keep Follow / Unfollow status synchronized.
+  useEffect(() => {
+    if (!currentUser || !user || isOwnProfile) {
+      setIsFollowingProfile(false);
+      return;
+    }
+
+    const updateFollowStatus = () => {
+      setIsFollowingProfile(
+        isFollowing(currentUser.username, user.username)
+      );
+    };
+
+    updateFollowStatus();
+
+    window.addEventListener(
+      "kizunaFollowsUpdated",
+      updateFollowStatus
+    );
+    window.addEventListener("storage", updateFollowStatus);
+
+    return () => {
+      window.removeEventListener(
+        "kizunaFollowsUpdated",
+        updateFollowStatus
+      );
+      window.removeEventListener("storage", updateFollowStatus);
+    };
+  }, [currentUser, user, isOwnProfile]);
+
+  // Follow / Unfollow current profile.
+  const handleFollowToggle = () => {
+    if (!currentUser || !user || isOwnProfile) return;
+
+    if (isFollowingProfile) {
+      const success = unfollowUser(
+        currentUser.username,
+        user.username
+      );
+
+      if (success) {
+        setIsFollowingProfile(false);
+      }
+
+      return;
+    }
+
+    const success = followUser(
+      currentUser.username,
+      user.username
+    );
+
+    if (success) {
+      setIsFollowingProfile(true);
+    }
+  };
 
   useEffect(() => {
     const updateBlockStatus = () => {
@@ -458,15 +519,6 @@ function Profile() {
     0
   );
 
-  const surfaceStyle = {
-    backgroundColor: "var(--bg-card)",
-    borderColor: "var(--border)",
-  };
-
-  const primaryTextStyle = {
-    color: "var(--text-primary)",
-  };
-
   const secondaryTextStyle = {
     color: "var(--text-secondary)",
   };
@@ -547,16 +599,42 @@ function Profile() {
               {isOwnProfile && <MobileProfileMenu />}
 
               {!isOwnProfile && currentUser && (
-                <button
-                  type="button"
-                  onClick={handleBlockToggle}
-                  className="kp-action-button"
-                  style={{
-                    color: isBlockedByMe ? "#78AAA3" : "#ef7777",
-                  }}
-                >
-                  {isBlockedByMe ? "Unblock User" : "Block User"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleFollowToggle}
+                    aria-label={
+                      isFollowingProfile
+                        ? `Unfollow ${displayName}`
+                        : `Follow ${displayName}`
+                    }
+                    className="kp-action-button"
+                    style={{
+                      backgroundColor: isFollowingProfile
+                        ? "var(--bg-card)"
+                        : "var(--accent)",
+                      color: isFollowingProfile
+                        ? "var(--text-primary)"
+                        : "#ffffff",
+                      borderColor: isFollowingProfile
+                        ? "var(--border)"
+                        : "var(--accent)",
+                    }}
+                  >
+                    {isFollowingProfile ? "Unfollow" : "Follow"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleBlockToggle}
+                    className="kp-action-button"
+                    style={{
+                      color: isBlockedByMe ? "#78AAA3" : "#ef7777",
+                    }}
+                  >
+                    {isBlockedByMe ? "Unblock User" : "Block User"}
+                  </button>
+                </>
               )}
             </div>
           </div>
